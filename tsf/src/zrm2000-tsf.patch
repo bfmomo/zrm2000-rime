@@ -1,8 +1,378 @@
+diff --git a/RimeWithWeasel/RimeWithWeasel.cpp b/RimeWithWeasel/RimeWithWeasel.cpp
+index 4a104ab..295e118 100644
+--- a/RimeWithWeasel/RimeWithWeasel.cpp
++++ b/RimeWithWeasel/RimeWithWeasel.cpp
+@@ -537,6 +537,18 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
+ 
+   _GetStatus(weasel_status, ipc_id, weasel_context);
+ 
++  // 模式提示：切形 / 字(调)+简(繁)，画在编码行右侧
++  {
++    if (rime_api->get_option(session_id, "shape_mode")) {
++      weasel_context.mode = L"切形";
++    } else {
++      bool freq = rime_api->get_option(session_id, "freq_first");
++      bool simp = rime_api->get_option(session_id, "simplification");
++      weasel_context.mode = (freq ? L"调" : L"字");
++      weasel_context.mode += (simp ? L"繁" : L"简");
++    }
++  }
++
+   SessionStatus& session_status = get_session_status(ipc_id);
+   if (rime_api->get_option(session_id, "inline_preedit"))
+     session_status.style.client_caps |= INLINE_PREEDIT_CAPABLE;
+@@ -890,6 +902,19 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
+           break;
+         }
+       }
++      // 模式提示（字/调+简/繁，或切形），画在编码行右侧
++      {
++        std::wstring mode;
++        if (rime_api->get_option(session_id, "shape_mode")) {
++          mode = L"切形";
++        } else {
++          bool freq = rime_api->get_option(session_id, "freq_first");
++          bool simp = rime_api->get_option(session_id, "simplification");
++          mode = (freq ? L"调" : L"字");
++          mode += (simp ? L"繁" : L"简");
++        }
++        body.append(L"ctx.mode=").append(escape_string(mode)).append(L"\n");
++      }
+     }
+     if (has_candidates) {
+       std::wstringstream ss;
+diff --git a/WeaselIPC/ContextUpdater.cpp b/WeaselIPC/ContextUpdater.cpp
+index 5a48bc5..2fee259 100644
+--- a/WeaselIPC/ContextUpdater.cpp
++++ b/WeaselIPC/ContextUpdater.cpp
+@@ -28,6 +28,11 @@ void ContextUpdater::Store(Deserializer::KeyType const& k,
+     return;
+   }
+ 
++  if (k[1] == L"mode") {
++    m_pTarget->p_context->mode = unescape_string(value);
++    return;
++  }
++
+   if (k[1] == L"aux") {
+     _StoreText(m_pTarget->p_context->aux, k, value);
+     return;
+diff --git a/WeaselServer/WeaselServer.cpp b/WeaselServer/WeaselServer.cpp
+index 9520806..00f8323 100644
+--- a/WeaselServer/WeaselServer.cpp
++++ b/WeaselServer/WeaselServer.cpp
+@@ -9,7 +9,6 @@
+ #include <WeaselUI.h>
+ #include <RimeWithWeasel.h>
+ #include <WeaselUtility.h>
+-#include <winsparkle.h>
+ #include <functional>
+ #include <ShellScalingApi.h>
+ #include <WinUser.h>
+diff --git a/WeaselServer/WeaselServerApp.cpp b/WeaselServer/WeaselServerApp.cpp
+index 66136fb..691720f 100644
+--- a/WeaselServer/WeaselServerApp.cpp
++++ b/WeaselServer/WeaselServerApp.cpp
+@@ -21,17 +21,6 @@ int WeaselServerApp::Run() {
+   }
+   LOG(INFO) << "IPC server window started";
+ 
+-  // win_sparkle_set_appcast_url("http://localhost:8000/weasel/update/appcast.xml");
+-  win_sparkle_set_registry_path("Software\\Rime\\Weasel\\Updates");
+-  if (GetThreadUILanguage() ==
+-      MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL))
+-    win_sparkle_set_lang("zh-TW");
+-  else if (GetThreadUILanguage() ==
+-           MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED))
+-    win_sparkle_set_lang("zh-CN");
+-  else
+-    win_sparkle_set_lang("en");
+-  win_sparkle_init();
+   LOG(INFO) << "creating candidate UI";
+   if (!m_ui.Create(m_server.GetHWnd())) {
+     LOG(ERROR) << "failed to create candidate UI";
+@@ -60,7 +49,6 @@ int WeaselServerApp::Run() {
+   m_handler->Finalize();
+   m_ui.Destroy();
+   tray_icon.RemoveIcon();
+-  win_sparkle_cleanup();
+ 
+   return ret;
+ }
+@@ -81,12 +69,9 @@ void WeaselServerApp::SetupMenuHandlers() {
+   m_server.AddMenuHandler(
+       ID_WEASELTRAY_SYNC,
+       std::bind(execute, dir / L"WeaselDeployer.exe", std::wstring(L"/sync")));
+-  m_server.AddMenuHandler(ID_WEASELTRAY_WIKI,
+-                          std::bind(open, L"https://rime.im/docs/"));
++  m_server.AddMenuHandler(ID_WEASELTRAY_WIKI, open_help);
+   m_server.AddMenuHandler(ID_WEASELTRAY_HOMEPAGE,
+                           std::bind(open, L"https://rime.im/"));
+-  m_server.AddMenuHandler(ID_WEASELTRAY_FORUM,
+-                          std::bind(open, L"https://rime.im/discuss/"));
+   m_server.AddMenuHandler(ID_WEASELTRAY_CHECKUPDATE, check_update);
+   m_server.AddMenuHandler(ID_WEASELTRAY_INSTALLDIR, std::bind(explore, dir));
+   m_server.AddMenuHandler(ID_WEASELTRAY_USERCONFIG,
+diff --git a/WeaselServer/WeaselServerApp.h b/WeaselServer/WeaselServerApp.h
+index fb13b39..1f1dba0 100644
+--- a/WeaselServer/WeaselServerApp.h
++++ b/WeaselServer/WeaselServerApp.h
+@@ -9,18 +9,28 @@
+ #include <filesystem>
+ #include <functional>
+ #include <memory>
+-#include <winsparkle.h>
++#include <thread>
++#include <string>
++#include <vector>
++#include <algorithm>
++#include <cwctype>
++#include <winhttp.h>
++#pragma comment(lib, "winhttp.lib")
+ 
+ #include "WeaselTrayIcon.h"
+ 
+ namespace fs = std::filesystem;
+ 
++// 自然码2000 定制：移除 WinSparkle 自动更新，手动"检查更新"改为比对永硕空间版本标识。
++#define ZRM_VERSION L"1.2.1"
++
+ class WeaselServerApp {
+  public:
+   static bool execute(const fs::path& cmd, const std::wstring& args) {
+-    const int show = cmd.filename().wstring() == L"WeaselDeployer.exe"
+-                         ? SW_HIDE
+-                         : SW_SHOWNORMAL;
++    // 只有静默部署 /deploy 才隐藏窗口；输入法设定、用户词典管理（/dict）等必须显示
++    const bool silent = cmd.filename().wstring() == L"WeaselDeployer.exe" &&
++                        args == L"/deploy";
++    const int show = silent ? SW_HIDE : SW_SHOWNORMAL;
+     return (uintptr_t)ShellExecuteW(NULL, NULL, cmd.c_str(), args.c_str(), NULL,
+                                     show) > 32;
+   }
+@@ -36,19 +46,189 @@ class WeaselServerApp {
+                                     SW_SHOWNORMAL) > 32;
+   }
+ 
++  // 自然码2000：帮助文档优先打开随程序安装的 zrm2000-help.html
++  static bool open_help() {
++    std::error_code ec;
++    fs::path local = install_dir() / L"zrm2000-help.html";
++    if (fs::exists(local, ec))
++      return open(local);
++    fs::path user = WeaselUserDataPath() / L"zrm2000-help.html";
++    if (fs::exists(user, ec))
++      return open(user);
++    return (uintptr_t)ShellExecuteW(
++               NULL, L"open", L"https://gitee.com/shenzewen-ts/zrm2000-rime",
++               NULL, NULL, SW_SHOWNORMAL) > 32;
++  }
++
++  // ---- 自然码2000 手动检查更新：WinHTTP 拉取版本标识并比对 ----
++  static std::string HttpGet(const std::wstring& url) {
++    std::string result;
++    URL_COMPONENTS uc = {};
++    uc.dwStructSize = sizeof(uc);
++    wchar_t host[256] = {};
++    wchar_t urlpath[1024] = {};
++    uc.lpszHostName = host;
++    uc.dwHostNameLength = _countof(host);
++    uc.lpszUrlPath = urlpath;
++    uc.dwUrlPathLength = _countof(urlpath);
++    if (!WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &uc))
++      return result;
++    bool secure = (uc.nScheme == INTERNET_SCHEME_HTTPS);
++    HINTERNET hs = WinHttpOpen(L"zrm2000-update/1.0",
++                               WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, NULL, NULL, 0);
++    if (!hs)
++      return result;
++    // 严格超时：网络异常时最多阻塞 10 秒（线程内），不会拖死消息循环
++    WinHttpSetTimeouts(hs, 3000, 3000, 5000, 10000);
++    HINTERNET hc = WinHttpConnect(hs, host, uc.nPort, 0);
++    if (hc) {
++      HINTERNET hr = WinHttpOpenRequest(hc, L"GET", urlpath, NULL,
++                                        WINHTTP_NO_REFERER,
++                                        WINHTTP_DEFAULT_ACCEPT_TYPES,
++                                        secure ? WINHTTP_FLAG_SECURE : 0);
++      if (hr) {
++        // Gitee raw 会 302 跳到签名 CDN，必须允许 WinHTTP 跟随跳转
++        DWORD redirect_policy = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
++        WinHttpSetOption(hr, WINHTTP_OPTION_REDIRECT_POLICY, &redirect_policy,
++                         sizeof(redirect_policy));
++        if (WinHttpSendRequest(hr, NULL, 0, NULL, 0, 0, 0) &&
++            WinHttpReceiveResponse(hr, NULL)) {
++          DWORD size = 0, downloaded = 0;
++          do {
++            size = 0;
++            if (WinHttpQueryDataAvailable(hr, &size) && size > 0) {
++              std::vector<char> buf(size);
++              if (WinHttpReadData(hr, buf.data(), size, &downloaded))
++                result.append(buf.data(), downloaded);
++            }
++          } while (size > 0);
++        }
++        WinHttpCloseHandle(hr);
++      }
++      WinHttpCloseHandle(hc);
++    }
++    WinHttpCloseHandle(hs);
++    return result;
++  }
++
++  static std::vector<int> ParseVersion(const std::wstring& s) {
++    std::vector<int> v;
++    std::wstring cur;
++    size_t i = 0;
++    // 跳过前缀（tag 的 "v"、空白等）
++    while (i < s.size() &&
++           (s[i] == L'v' || s[i] == L'V' || std::iswspace(s[i])))
++      i++;
++    for (; i < s.size(); i++) {
++      wchar_t c = s[i];
++      if (c >= L'0' && c <= L'9')
++        cur += c;
++      else if (c == L'.') {
++        if (!cur.empty()) {
++          v.push_back(_wtoi(cur.c_str()));
++          cur.clear();
++        }
++      } else
++        break;
++    }
++    if (!cur.empty())
++      v.push_back(_wtoi(cur.c_str()));
++    return v;
++  }
++
++  static bool IsNewer(const std::vector<int>& remote,
++                      const std::vector<int>& local) {
++    size_t n = remote.size() > local.size() ? remote.size() : local.size();
++    for (size_t i = 0; i < n; i++) {
++      int r = i < remote.size() ? remote[i] : 0;
++      int l = i < local.size() ? local[i] : 0;
++      if (r > l)
++        return true;
++      if (r < l)
++        return false;
++    }
++    return false;
++  }
++
+   static bool check_update() {
+-    // when checked manually, show testing versions too
+-    std::string feed_url = GetCustomResource("ManualUpdateFeedURL", "APPCAST");
+-    std::wstring channel{};
+-    auto ret = RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
+-                                 L"UpdateChannel", channel);
+-    if (!ret && channel == L"testing") {
+-      feed_url = GetCustomResource("TestingManualUpdateFeedURL", "APPCAST");
++    // 放到后台线程执行，绝不阻塞 WeaselServer 的消息循环
++    // （否则 TSF 连不上服务，会把 AutoCAD/资源管理器等一切正在打字的程序卡死）
++    std::thread([]() { _check_update_now(); }).detach();
++    return true;
++  }
++
++  static bool _check_update_now() {
++    std::wstring ver_url, dl_url;
++    // zrm2000: 没有该值时用内置默认地址（全新安装不会弹“未配置”）；显式清空才算关闭。
++    LSTATUS vst = RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
++                                    L"UpdateVersionUrl", ver_url);
++    if (vst == ERROR_FILE_NOT_FOUND) {
++      ver_url = L"https://gitee.com/api/v5/repos/shenzewen-ts/zrm2000-rime/tags";
++    } else if (vst != ERROR_SUCCESS || ver_url.empty()) {
++      MessageBoxW(NULL, L"检查更新已关闭（注册表 UpdateVersionUrl 为空）",
++                  L"自然码2000 检查更新", MB_OK | MB_ICONINFORMATION);
++      return false;
++    }
++    if (RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
++                          L"UpdateDownloadUrl", dl_url) != ERROR_SUCCESS ||
++        dl_url.empty()) {
++      dl_url = L"https://gitee.com/shenzewen-ts/zrm2000-rime/releases";
+     }
+-    if (!feed_url.empty()) {
+-      win_sparkle_set_appcast_url(feed_url.c_str());
++
++    std::string body = HttpGet(ver_url);
++    if (body.empty()) {
++      MessageBoxW(NULL, L"检查更新失败：无法访问更新地址。",
++                  L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
++      return false;
++    }
++
++    std::wstring body_w(body.begin(), body.end());
++    std::wstring remote_str;
++    std::vector<int> remote;
++    if (body_w.find(L"\"name\":\"") != std::wstring::npos) {
++      // Gitee tags API JSON：[{"name":"v1.2.0",...},...] —— 取最大版本号
++      const std::wstring key = L"\"name\":\"";
++      size_t pos = 0;
++      std::vector<int> best;
++      while ((pos = body_w.find(key, pos)) != std::wstring::npos) {
++        pos += key.size();
++        size_t e = body_w.find(L'"', pos);
++        if (e == std::wstring::npos)
++          break;
++        std::wstring tag = body_w.substr(pos, e - pos);
++        auto v = ParseVersion(tag);
++        if (!v.empty() && IsNewer(v, best)) {
++          best = v;
++          remote_str = tag;
++        }
++        pos = e;
++      }
++      remote = best;
++    } else {
++      remote_str = body_w;
++      while (!remote_str.empty() && std::iswspace(remote_str.front()))
++        remote_str.erase(remote_str.begin());
++      while (!remote_str.empty() && std::iswspace(remote_str.back()))
++        remote_str.pop_back();
++      remote = ParseVersion(remote_str);
++    }
++    auto local = ParseVersion(ZRM_VERSION);
++    if (remote.empty()) {
++      MessageBoxW(NULL, L"更新地址返回的内容不是版本号。",
++                  L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
++      return false;
++    }
++
++    if (IsNewer(remote, local)) {
++      std::wstring msg = L"发现新版本 " + remote_str + L"，是否前往下载？";
++      int r = MessageBoxW(NULL, msg.c_str(), L"自然码2000 检查更新",
++                          MB_YESNO | MB_ICONQUESTION);
++      if (r == IDYES && !dl_url.empty())
++        ShellExecuteW(NULL, L"open", dl_url.c_str(), NULL, NULL, SW_SHOWNORMAL);
++    } else {
++      MessageBoxW(NULL, L"已是最新版本。", L"自然码2000 检查更新",
++                  MB_OK | MB_ICONINFORMATION);
+     }
+-    win_sparkle_check_update_with_ui();
+     return true;
+   }
+ 
+diff --git a/WeaselServer/WeaselTrayIcon.cpp b/WeaselServer/WeaselTrayIcon.cpp
+index 3eaff9b..ea8e46c 100644
+--- a/WeaselServer/WeaselTrayIcon.cpp
++++ b/WeaselServer/WeaselTrayIcon.cpp
+@@ -17,7 +17,12 @@ WeaselTrayIcon::WeaselTrayIcon(weasel::UI& ui)
+       m_schema_ascii_icon(),
+       m_disabled(false) {}
+ 
+-void WeaselTrayIcon::CustomizeMenu(HMENU hMenu) {}
++void WeaselTrayIcon::CustomizeMenu(HMENU hMenu) {
++  // 自然码2000：隐去上游“参与讨论(Forum)”入口——它指向 rime.im 社区。
++  // 资源文件(.rc)是 UTF-16，git 视为二进制、升级时无法合并；因此这里运行期删项，
++  // 保持 WeaselServer.rc 与上游逐字节一致。
++  ::DeleteMenu(hMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
++}
+ 
+ BOOL WeaselTrayIcon::Create(HWND hTargetWnd) {
+   HMODULE hModule = GetModuleHandle(NULL);
 diff --git a/WeaselTSF/EditSession.cpp b/WeaselTSF/EditSession.cpp
-index 4e31c70..670ab72 100644
+index 4e31c70..fd2ce2a 100644
 --- a/WeaselTSF/EditSession.cpp
 +++ b/WeaselTSF/EditSession.cpp
-@@ -13,6 +13,15 @@ STDMETHODIMP WeaselTSF::DoEditSession(TfEditCookie ec) {
+@@ -13,6 +13,17 @@ STDMETHODIMP WeaselTSF::DoEditSession(TfEditCookie ec) {
  
    bool ok = m_client.GetResponseData(std::ref(parser));
  
@@ -10,7 +380,9 @@ index 4e31c70..670ab72 100644
 +  // the candidates; keep one trailing space so the code and the first
 +  // candidate do not touch (the schema's per-candidate preedit_format cannot
 +  // do this, Weasel never displays candidate preedit).
-+  if (ok && !context->preedit.str.empty() &&
++  // 仅在非内联候选时补空格：内联 preedit（AutoCAD 等）里编码显示在正文，
++  // 多一个空格会让 ShiftStart(sel_cursor) 光标偏移对不上，导致宿主程序崩溃。
++  if (ok && !config.inline_preedit && !context->preedit.str.empty() &&
 +      context->preedit.str.back() != L' ') {
 +    context->preedit.str.push_back(L' ');
 +  }
@@ -19,7 +391,7 @@ index 4e31c70..670ab72 100644
  
    bool compositionEnded = false;
 diff --git a/WeaselTSF/LanguageBar.cpp b/WeaselTSF/LanguageBar.cpp
-index 41d8f0d..ddc17a1 100644
+index 41d8f0d..92c62b0 100644
 --- a/WeaselTSF/LanguageBar.cpp
 +++ b/WeaselTSF/LanguageBar.cpp
 @@ -45,8 +45,23 @@ static LPCWSTR GetWeaselRegName() {
@@ -48,7 +420,27 @@ index 41d8f0d..ddc17a1 100644
  }
  
  CLangBarItemButton::CLangBarItemButton(com_ptr<WeaselTSF> pTextService,
-@@ -292,6 +307,21 @@ std::wstring WeaselTSF::_GetRootDir() {
+@@ -172,6 +187,10 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
+         menu = LoadMenuW(g_hInst, MAKEINTRESOURCE(IDR_MENU_POPUP));
+       }
+       HMENU popupMenu = GetSubMenu(menu, 0);
++      // 自然码2000：运行期隐去上游“参与讨论(Forum)”项；.rc 是 UTF-16，
++      // git 视为二进制、改资源会让上游升级无法合并，故只改菜单不改资源。
++      if (popupMenu)
++        DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
+       UINT wID = TrackPopupMenuEx(
+           popupMenu, TPM_NONOTIFY | TPM_RETURNCMD | TPM_HORPOSANIMATION, pt.x,
+           pt.y, hwnd, NULL);
+@@ -185,6 +204,8 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
+ STDMETHODIMP CLangBarItemButton::InitMenu(ITfMenu* pMenu) {
+   HMENU menu = LoadMenuW(g_hInst, MAKEINTRESOURCE(IDR_MENU_POPUP));
+   HMENU popupMenu = GetSubMenu(menu, 0);
++  if (popupMenu)
++    DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
+   HMENU2ITfMenu(popupMenu, pMenu);
+   DestroyMenu(menu);
+   return S_OK;
+@@ -292,6 +313,21 @@ std::wstring WeaselTSF::_GetRootDir() {
    return dir;
  }
  
@@ -70,7 +462,7 @@ index 41d8f0d..ddc17a1 100644
  void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
    std::wstring dir{};
    switch (wID) {
-@@ -326,11 +356,37 @@ void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
+@@ -326,11 +362,38 @@ void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
      case ID_WEASELTRAY_LOGDIR:
        open(WeaselLogPath().wstring());
        break;
@@ -96,7 +488,7 @@ index 41d8f0d..ddc17a1 100644
 +        }
 +      }
 +      if (!opened) {
-+        open(L"https://github.com/bfmomo/zrm2000-rime");
++        open(L"https://gitee.com/shenzewen-ts/zrm2000-rime");
 +        MessageBoxW(NULL,
 +                    L"\u672a\u627e\u5230\u672c\u5730\u5e2e\u52a9\u6587\u6863 "
 +                    L"zrm2000-help.html\uff0c\u5df2\u6253\u5f00\u9879\u76ee\u4e3b\u9875\u3002",
@@ -107,25 +499,160 @@ index 41d8f0d..ddc17a1 100644
 -      open(L"https://rime.im/discuss/");
 +    }
 +    case ID_WEASELTRAY_CHECKUPDATE:
-+      // zrm2000: our own release channel instead of the upstream appcast
-+      open(L"https://github.com/bfmomo/zrm2000-rime/releases/latest");
++      // zrm2000: 交给 WeaselServer 做版本比对（读注册表 UpdateVersionUrl，
++      // 比对 Gitee 上的版本标识，有新版本时提示下载），与托盘"检查更新"同一套逻辑。
++      m_client.TrayCommand(wID);
        break;
      default:
        m_client.TrayCommand(wID);
-diff --git a/WeaselTSF/WeaselTSF.rc b/WeaselTSF/WeaselTSF.rc
-index 648bad1..56c18bb 100644
-Binary files a/WeaselTSF/WeaselTSF.rc and b/WeaselTSF/WeaselTSF.rc differ
+diff --git a/WeaselUI/HorizontalLayout.cpp b/WeaselUI/HorizontalLayout.cpp
+index a66a7a8..4481797 100644
+--- a/WeaselUI/HorizontalLayout.cpp
++++ b/WeaselUI/HorizontalLayout.cpp
+@@ -15,9 +15,19 @@ void HorizontalLayout::DoLayout() {
+   _CalcPageIndicator(false, pgw, pgh);
+ 
+   /* Preedit */
++  int mode_reserve = 0;
++  if (!IsInlinePreedit() && !_context.preedit.str.empty() &&
++      !_context.mode.empty())
++    mode_reserve = _modeSize.cx + _style.spacing;
+   if (!IsInlinePreedit() && !_context.preedit.str.empty()) {
++    w += mode_reserve;
+     _LayoutInlineRect(_preeditSize, false, true, pgw, pgh, w, width, height,
+                       _preeditRect);
++    if (mode_reserve > 0) {
++      width += mode_reserve;
++      _modeRect.SetRect(_preeditRect.left - mode_reserve, _preeditRect.top,
++                        _preeditRect.left - _style.spacing, _preeditRect.bottom);
++    }
+   }
+ 
+   /* Auxiliary */
+diff --git a/WeaselUI/Layout.h b/WeaselUI/Layout.h
+index 4a58aed..ea19f1f 100644
+--- a/WeaselUI/Layout.h
++++ b/WeaselUI/Layout.h
+@@ -49,8 +49,11 @@ class Layout {
+   virtual CRect& GetAuxBeforeRect() = 0;
+   virtual CRect& GetAuxHiliteRect() = 0;
+   virtual CRect& GetAuxAfterRect() = 0;
++  // 编码行行首的模式提示矩形（由具体布局计算）
++  virtual CRect& GetModeRect() { return _modeRect; }
+ 
+   int offsetX = 0;
++  CRect _modeRect;
+   int offsetY = 0;
+   int mark_width = 4;
+   int mark_gap = 8;
+diff --git a/WeaselUI/StandardLayout.cpp b/WeaselUI/StandardLayout.cpp
+index b5035dc..75eaa86 100644
+--- a/WeaselUI/StandardLayout.cpp
++++ b/WeaselUI/StandardLayout.cpp
+@@ -57,6 +57,10 @@ CSize StandardLayout::_GetPreeditSize(const Text& text,
+ 
+ void StandardLayout::RecalculateSizes() {
+   _preeditSize = _GetPreeditSize(_context.preedit, _pD2D->pPreeditFormat);
++  _modeSize = CSize(0, 0);
++  if (!_context.mode.empty())
++    _pD2D->GetTextSize(_context.mode, _context.mode.length(),
++                       _pD2D->pPreeditFormat, &_modeSize);
+   _range = TextRange();
+   for (size_t j = 0; j < _context.preedit.attributes.size(); ++j)
+     if (_context.preedit.attributes[j].type == HIGHLIGHTED)
+diff --git a/WeaselUI/StandardLayout.h b/WeaselUI/StandardLayout.h
+index 0a161c3..a07893b 100644
+--- a/WeaselUI/StandardLayout.h
++++ b/WeaselUI/StandardLayout.h
+@@ -97,6 +97,7 @@ class StandardLayout : public Layout {
+ 
+   // Cached sizes
+   CSize _preeditSize;
++  CSize _modeSize;
+   CSize _auxSize;
+   CSize _pagePrevSize;
+   CSize _pageNextSize;
+diff --git a/WeaselUI/WeaselPanel.cpp b/WeaselUI/WeaselPanel.cpp
+index 53f0301..16c3fe6 100644
+--- a/WeaselUI/WeaselPanel.cpp
++++ b/WeaselUI/WeaselPanel.cpp
+@@ -493,6 +493,16 @@ void WeaselPanel::DoPaint() {
+     if (!m_layout->IsInlinePreedit() && !m_ctx.preedit.empty()) {
+       _DrawPreedit(m_ctx.preedit, true);
+     }
++    // 编码行行首绘制当前模式（字简/切形 等），后面跟编码
++    if (!m_layout->IsInlinePreedit() && !m_ctx.mode.empty()) {
++      CRect rcMode = m_layout->GetModeRect();
++      if (m_istorepos)
++        rcMode.OffsetRect(0, m_offsety_preedit);
++      if (!rcMode.IsRectNull()) {
++        _TextOut(rcMode, m_ctx.mode, m_ctx.mode.length(),
++                 m_style.comment_text_color, m_pD2D->pPreeditFormat);
++      }
++    }
+     if (!m_ctx.aux.empty()) {
+       _DrawPreedit(m_ctx.aux, false);
+     }
+@@ -793,7 +803,8 @@ void WeaselPanel::_TextOut(CRect& rc,
+                            const wstring& text,
+                            size_t cch,
+                            uint32_t color,
+-                           PtTextFormat& pTextFormat) {
++                           PtTextFormat& pTextFormat,
++                           DWRITE_TEXT_ALIGNMENT alignment) {
+   if (!pTextFormat.Get() || !m_pD2D || !m_pD2D->m_pWriteFactory)
+     return;
+   m_pD2D->SetBrushColor(color);
+@@ -804,6 +815,7 @@ void WeaselPanel::_TextOut(CRect& rc,
+       reinterpret_cast<IDWriteTextLayout**>(pTextLayout.GetAddressOf()));
+   if (FAILED(hr) || !pTextLayout)
+     return;
++  pTextLayout->SetTextAlignment(alignment);
+   if (m_style.layout_type == UIStyle::LAYOUT_VERTICAL_TEXT ||
+       m_style.layout_type == UIStyle::LAYOUT_VERTICAL_TEXT_FULLSCREEN) {
+     DWRITE_FLOW_DIRECTION flow = m_style.vertical_text_left_to_right
+diff --git a/WeaselUI/WeaselPanel.h b/WeaselUI/WeaselPanel.h
+index a3ca259..3ab03bc 100644
+--- a/WeaselUI/WeaselPanel.h
++++ b/WeaselUI/WeaselPanel.h
+@@ -49,7 +49,8 @@ class WeaselPanel {
+                 const wstring& text,
+                 size_t cch,
+                 uint32_t color,
+-                ComPtr<IDWriteTextFormat1>& pTextFormat);
++                ComPtr<IDWriteTextFormat1>& pTextFormat,
++                DWRITE_TEXT_ALIGNMENT alignment = DWRITE_TEXT_ALIGNMENT_LEADING);
+   void _HighlightRect(const RECT& rect,
+                       float radius,
+                       uint32_t border,
 diff --git a/include/WeaselIPCData.h b/include/WeaselIPCData.h
-index 7efd462..966ccd4 100644
+index 7efd462..e3ed759 100644
 --- a/include/WeaselIPCData.h
 +++ b/include/WeaselIPCData.h
-@@ -1,4 +1,4 @@
--﻿#pragma once
-+#pragma once
- 
- #include <string>
- #include <vector>
-@@ -460,7 +460,10 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
+@@ -126,10 +126,12 @@ struct Context {
+     preedit.clear();
+     aux.clear();
+     cinfo.clear();
++    mode.clear();
+   }
+   bool empty() const { return preedit.empty() && aux.empty() && cinfo.empty(); }
+   bool operator==(const Context& ctx) const {
+-    if (preedit == ctx.preedit && aux == ctx.aux && cinfo == ctx.cinfo)
++    if (preedit == ctx.preedit && aux == ctx.aux && cinfo == ctx.cinfo &&
++        mode == ctx.mode)
+       return true;
+     return false;
+   }
+@@ -145,6 +147,8 @@ struct Context {
+   Text preedit;
+   Text aux;
+   CandidateInfo cinfo;
++  // 当前模式提示（字简/调简/切形 等），仅 WeaselServer 进程内绘制，不经 IPC 序列化
++  std::wstring mode;
+ };
+ // for icon type in tip
+ enum IconType { SCHEMA, FULL_SHAPE };
+@@ -460,7 +464,10 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
    ar & s.layout_type;
    ar & s.vertical_text_left_to_right;
    ar & s.vertical_text_with_wrap;

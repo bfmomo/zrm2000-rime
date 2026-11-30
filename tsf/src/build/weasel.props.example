@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复制到源码根目录（与 weasel.sln 同级），按本机路径改。
+     需要：ATL 头目录（VS 可选组件，或独立 atlmfc/include）、Boost 源码目录、rcshim 目录。 -->
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="UserMacros">
+    <BOOST_ROOT>D:\\boost_1_84_0</BOOST_ROOT>
+    <ZRM_ATL_INCLUDE>D:\\atlmfc\\include</ZRM_ATL_INCLUDE>
+    <ZRM_RCSHIM>$(MSBuildThisFileDirectory)build\\rcshim</ZRM_RCSHIM>
+    <VERSION_MAJOR>0</VERSION_MAJOR>
+    <VERSION_MINOR>17</VERSION_MINOR>
+    <VERSION_PATCH>4</VERSION_PATCH>
+    <PRODUCT_VERSION>0.17.4.0</PRODUCT_VERSION>
+    <FILE_VERSION>0.17.4.0</FILE_VERSION>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>VERSION_MAJOR=$(VERSION_MAJOR);VERSION_MINOR=$(VERSION_MINOR);VERSION_PATCH=$(VERSION_PATCH);PRODUCT_VERSION=$(PRODUCT_VERSION);FILE_VERSION=$(FILE_VERSION);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ZRM_ATL_INCLUDE);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ZRM_RCSHIM);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>$(PreprocessorDefinitions);VERSION_MAJOR=$(VERSION_MAJOR);VERSION_MINOR=$(VERSION_MINOR);VERSION_PATCH=$(VERSION_PATCH);PRODUCT_VERSION=$(PRODUCT_VERSION);FILE_VERSION=$(FILE_VERSION);</PreprocessorDefinitions>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+</Project>

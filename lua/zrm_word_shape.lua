@@ -1,5 +1,39 @@
--- 词语形码部分输入：按 6 码（词码+首末主形）前缀匹配调序，并在注释显示剩余形码
-local wh = require("zrm_word_hint")
+-- 词语形码：按「音节码 + 首尾主形」显示/定位。
+-- 二字词 4 音节 + 2 形；三字词 6 音节 + 2 形。
+-- 打满形码且命中字典词时，精确匹配排最前、自造词沉底；
+-- 若没有精确匹配（含造词场景），自造词保持原位，不会被藏到末尾。
+local shape = require("zrm_shape")
+local char_shape = {}
+for code, chars in pairs(shape) do
+  for _, ch in ipairs(chars) do
+    if char_shape[ch] == nil then char_shape[ch] = code end
+  end
+end
+
+local function chars_of(s)
+  local t = {}
+  for _, c in utf8.codes(s) do t[#t + 1] = utf8.char(c) end
+  return t
+end
+
+local function shape2(text)
+  local cs = chars_of(text)
+  if #cs < 2 then return nil end
+  local a = char_shape[cs[1]]
+  local b = char_shape[cs[#cs]]
+  if not a or not b then return nil end
+  return a:sub(1, 1) .. b:sub(1, 1)
+end
+
+local function emit(cand, rest)
+  local cm = cand.comment or ""
+  local newcm = cm
+  if rest and rest ~= "" then
+    newcm = (cm ~= "" and (cm .. " ") or "") .. rest
+  end
+  yield(ShadowCandidate(cand, cand.type, cand.text, newcm, cand.preedit))
+end
+
 local function filter(input, env)
   local ctx = env.engine.context
   local typed = ctx.input
@@ -8,20 +42,44 @@ local function filter(input, env)
     for cand in input:iter() do yield(cand) end
     return
   end
-  local matched, others = {}, {}
+  local items = {}
   for cand in input:iter() do
-    local code = wh[cand.text]
-    if code and #code > n and code:sub(1, n) == typed then
-      table.insert(matched, { cand = cand, rest = code:sub(n + 1) })
-    else
-      table.insert(others, cand)
+    local text = cand.text or ""
+    local cnt = utf8.len(text) or 0
+    local base = (cnt == 2 and 4) or (cnt == 3 and 6) or nil
+    local sh = base and shape2(text)
+    local kind = "rest"
+    local rest = nil
+    if sh and n == base then
+      rest = sh
+    elseif sh and n > base then
+      local shaped = typed:sub(base + 1)
+      if sh:sub(1, #shaped) == shaped then
+        kind = "exact"
+        rest = sh:sub(#shaped + 1)
+      end
+    end
+    if kind == "rest" and cand.type == "user_phrase" and n >= 5 then
+      kind = "user"
+    end
+    table.insert(items, { cand = cand, kind = kind, rest = rest })
+  end
+  local has_exact = false
+  for _, it in ipairs(items) do
+    if it.kind == "exact" then has_exact = true break end
+  end
+  for _, it in ipairs(items) do
+    if it.kind == "exact" then emit(it.cand, it.rest) end
+  end
+  for _, it in ipairs(items) do
+    if it.kind == "rest" then
+      if it.rest then emit(it.cand, it.rest) else yield(it.cand) end
     end
   end
-  for _, m in ipairs(matched) do
-    local cm = m.cand.comment or ""
-    local newcm = (cm ~= "" and (cm .. " ") or "") .. m.rest
-    yield(ShadowCandidate(m.cand, m.cand.type, m.cand.text, newcm, m.cand.preedit))
+  for _, it in ipairs(items) do
+    if it.kind == "user" then
+      if has_exact then yield(it.cand) else emit(it.cand, it.rest) end
+    end
   end
-  for _, c in ipairs(others) do yield(c) end
 end
 return filter

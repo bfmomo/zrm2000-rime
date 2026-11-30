@@ -187,6 +187,10 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
         menu = LoadMenuW(g_hInst, MAKEINTRESOURCE(IDR_MENU_POPUP));
       }
       HMENU popupMenu = GetSubMenu(menu, 0);
+      // 自然码2000：运行期隐去上游“参与讨论(Forum)”项；.rc 是 UTF-16，
+      // git 视为二进制、改资源会让上游升级无法合并，故只改菜单不改资源。
+      if (popupMenu)
+        DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
       UINT wID = TrackPopupMenuEx(
           popupMenu, TPM_NONOTIFY | TPM_RETURNCMD | TPM_HORPOSANIMATION, pt.x,
           pt.y, hwnd, NULL);
@@ -200,6 +204,8 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
 STDMETHODIMP CLangBarItemButton::InitMenu(ITfMenu* pMenu) {
   HMENU menu = LoadMenuW(g_hInst, MAKEINTRESOURCE(IDR_MENU_POPUP));
   HMENU popupMenu = GetSubMenu(menu, 0);
+  if (popupMenu)
+    DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
   HMENU2ITfMenu(popupMenu, pMenu);
   DestroyMenu(menu);
   return S_OK;
@@ -376,7 +382,7 @@ void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
         }
       }
       if (!opened) {
-        open(L"https://github.com/bfmomo/zrm2000-rime");
+        open(L"https://gitee.com/shenzewen-ts/zrm2000-rime");
         MessageBoxW(NULL,
                     L"\u672a\u627e\u5230\u672c\u5730\u5e2e\u52a9\u6587\u6863 "
                     L"zrm2000-help.html\uff0c\u5df2\u6253\u5f00\u9879\u76ee\u4e3b\u9875\u3002",
@@ -385,8 +391,9 @@ void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
       break;
     }
     case ID_WEASELTRAY_CHECKUPDATE:
-      // zrm2000: our own release channel instead of the upstream appcast
-      open(L"https://github.com/bfmomo/zrm2000-rime/releases/latest");
+      // zrm2000: 交给 WeaselServer 做版本比对（读注册表 UpdateVersionUrl，
+      // 比对 Gitee 上的版本标识，有新版本时提示下载），与托盘"检查更新"同一套逻辑。
+      m_client.TrayCommand(wID);
       break;
     default:
       m_client.TrayCommand(wID);

@@ -63,4 +63,11 @@ if ($deployer) {
 } else {
   Write-Host 'WeaselDeployer.exe not found; right-click the Weasel tray icon and choose Deploy.'
 }
+# 5) update-check urls (HKCU; read by the patched WeaselServer)
+$updKey = 'HKCU:\Software\Rime\Weasel'
+if (-not (Test-Path $updKey)) { New-Item -Path $updKey -Force | Out-Null }
+Set-ItemProperty -Path $updKey -Name 'UpdateVersionUrl' -Value 'https://gitee.com/api/v5/repos/shenzewen-ts/zrm2000-rime/tags' -Force
+Set-ItemProperty -Path $updKey -Name 'UpdateDownloadUrl' -Value 'https://gitee.com/shenzewen-ts/zrm2000-rime/releases' -Force
+Write-Host 'update urls set'
+
 Write-Host ('done. user dir: ' + $dst)

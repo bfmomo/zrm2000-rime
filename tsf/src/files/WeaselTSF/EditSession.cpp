@@ -17,7 +17,9 @@ STDMETHODIMP WeaselTSF::DoEditSession(TfEditCookie ec) {
   // the candidates; keep one trailing space so the code and the first
   // candidate do not touch (the schema's per-candidate preedit_format cannot
   // do this, Weasel never displays candidate preedit).
-  if (ok && !context->preedit.str.empty() &&
+  // 仅在非内联候选时补空格：内联 preedit（AutoCAD 等）里编码显示在正文，
+  // 多一个空格会让 ShiftStart(sel_cursor) 光标偏移对不上，导致宿主程序崩溃。
+  if (ok && !config.inline_preedit && !context->preedit.str.empty() &&
       context->preedit.str.back() != L' ') {
     context->preedit.str.push_back(L' ');
   }

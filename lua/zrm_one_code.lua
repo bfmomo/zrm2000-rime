@@ -1,18 +1,21 @@
--- 输入 1 码时，只显示 3 个高频单字（首字空格上屏、第2字;、第3字'）
+-- 1 码：不再限制候选条数；单字排在最前，词/短语跟在后面。
 local function filter(input, env)
   local typed = env.engine.context.input
   if #typed ~= 1 then
     for cand in input:iter() do yield(cand) end
     return
   end
-  local n = 0
+  local singles, rest = {}, {}
   for cand in input:iter() do
-    if n >= 3 then break end
     local t = cand.text or ""
-    if #t <= 3 then
-      yield(cand)
-      n = n + 1
+    local len = utf8 and utf8.len(t) or #t
+    if len == 1 then
+      table.insert(singles, cand)
+    else
+      table.insert(rest, cand)
     end
   end
+  for _, c in ipairs(singles) do yield(c) end
+  for _, c in ipairs(rest) do yield(c) end
 end
 return filter

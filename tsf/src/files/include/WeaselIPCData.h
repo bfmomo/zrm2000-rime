@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <string>
 #include <vector>
@@ -126,10 +126,12 @@ struct Context {
     preedit.clear();
     aux.clear();
     cinfo.clear();
+    mode.clear();
   }
   bool empty() const { return preedit.empty() && aux.empty() && cinfo.empty(); }
   bool operator==(const Context& ctx) const {
-    if (preedit == ctx.preedit && aux == ctx.aux && cinfo == ctx.cinfo)
+    if (preedit == ctx.preedit && aux == ctx.aux && cinfo == ctx.cinfo &&
+        mode == ctx.mode)
       return true;
     return false;
   }
@@ -145,6 +147,8 @@ struct Context {
   Text preedit;
   Text aux;
   CandidateInfo cinfo;
+  // 当前模式提示（字简/调简/切形 等），仅 WeaselServer 进程内绘制，不经 IPC 序列化
+  std::wstring mode;
 };
 // for icon type in tip
 enum IconType { SCHEMA, FULL_SHAPE };
