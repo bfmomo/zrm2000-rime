@@ -6,6 +6,7 @@
 #include <WeaselUtility.h>
 
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <array>
 #include <vector>
@@ -16,7 +17,15 @@
 
 using namespace weasel;
 
+
+static void zrm_trace(const std::string& msg) {
+  std::ofstream dbg((WeaselLogPath() / "zrm_keys.log").wstring(),
+                    std::ios::app | std::ios::binary);
+  if (dbg) dbg << msg << "\n";
+}
 static RimeApi* rime_api;
+// 自然码2000：删词模式（值 = 1 表示已按 Shift+Delete，等待回车/数字）
+static std::map<WeaselSessionId, int> s_zrm_del_mode;
 WeaselSessionId _GenerateNewWeaselSessionId(SessionStatusMap sm, DWORD pid) {
   if (sm.empty())
     return (WeaselSessionId)(pid + 1);
@@ -25,6 +34,80 @@ WeaselSessionId _GenerateNewWeaselSessionId(SessionStatusMap sm, DWORD pid) {
 
 int expand_ibus_modifier(int m) {
   return (m & 0xff) | ((m & 0xff00) << 16);
+}
+
+// 自然码2000：取当前页第 index 个候选的文本
+static std::string _ZrmCandidateText(RimeSessionId session_id, size_t index,
+                                     bool* ok) {
+  *ok = false;
+  RimeCandidateListIterator it = {0};
+  if (!rime_api->candidate_list_from_index(session_id, &it, (int)index))
+    return std::string();
+  std::string text;
+  if (rime_api->candidate_list_next(&it) && it.candidate.text)
+    text = it.candidate.text;
+  rime_api->candidate_list_end(&it);
+  *ok = !text.empty();
+  return text;
+}
+
+// 自然码2000：把「输入码 <TAB> 候选词」追加到 %APPDATA%\Rime\zrm_blacklist.txt
+static void _ZrmAppendBlacklist(const std::string& input,
+                                const std::string& text) {
+  if (input.empty() || text.empty())
+    return;
+  std::error_code ec;
+  fs::path dir = WeaselUserDataPath();
+  fs::create_directories(dir, ec);
+  std::ofstream out((dir / "zrm_blacklist.txt").wstring(),
+                    std::ios::app | std::ios::binary);
+  if (!out)
+    return;
+  out << input << '\t' << text << '\n';
+}
+
+// 自然码2000：删掉当前页第 idx 个候选（用户词典 + 屏蔽表）
+static void _ZrmDeleteCandidate(RimeSessionId session_id, size_t idx) {
+  rime_api->delete_candidate_on_current_page(session_id, idx);
+  bool ok = false;
+  std::string text = _ZrmCandidateText(session_id, idx, &ok);
+  const char* input = rime_api->get_input(session_id);
+  zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
+  if (ok)
+    _ZrmAppendBlacklist(input ? input : "", text);
+}
+
+// 自然码2000：新提交的文本里含屏蔽表里的词，就把该词从屏蔽表移除（误删恢复）
+static void _ZrmBlacklistRestore(const std::string& text) {
+  if (text.size() < 6)  // 至少两个汉字
+    return;
+  std::error_code ec;
+  fs::path file = WeaselUserDataPath() / "zrm_blacklist.txt";
+  if (!fs::exists(file, ec))
+    return;
+  std::ifstream in(file.wstring(), std::ios::binary);
+  if (!in)
+    return;
+  std::string line, keep;
+  bool changed = false;
+  while (std::getline(in, line)) {
+    if (!line.empty() && line.back() == '\r')
+      line.pop_back();
+    auto pos = line.find('\t');
+    std::string word = pos == std::string::npos ? line : line.substr(pos + 1);
+    if (!word.empty() && text.find(word) != std::string::npos) {
+      changed = true;
+      continue;
+    }
+    keep += line;
+    keep += '\n';
+  }
+  in.close();
+  if (changed) {
+    std::ofstream out(file.wstring(), std::ios::binary | std::ios::trunc);
+    if (out)
+      out << keep;
+  }
 }
 
 RimeWithWeaselHandler::RimeWithWeaselHandler(UI* ui)
@@ -271,6 +354,69 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
   if (m_disabled)
     return FALSE;
   RimeSessionId session_id = to_session_id(ipc_id);
+  // 自然码2000：删词模式——回车删首词（或高亮项），1-9 删对应候选，Esc 取消
+  if (s_zrm_del_mode.find(ipc_id) != s_zrm_del_mode.end()) {
+    if (!(keyEvent.mask & ibus::Modifier::RELEASE_MASK)) {
+      int pick = -1;  // -1 = 不删，只退出模式
+      if (keyEvent.keycode == ibus::Keycode::Return)
+        pick = -2;  // -2 = 删高亮/首个
+      else if (keyEvent.keycode >= '1' && keyEvent.keycode <= '9')
+        pick = (int)(keyEvent.keycode - '1');
+      if (pick != -1) {
+        s_zrm_del_mode.erase(ipc_id);
+        RIME_STRUCT(RimeContext, zrm_ctx);
+        int idx = -1;
+        if (rime_api->get_context(session_id, &zrm_ctx)) {
+          int hi = zrm_ctx.menu.highlighted_candidate_index;
+          if (pick == -2)
+            idx = (hi >= 0 && hi < zrm_ctx.menu.num_candidates) ? hi : 0;
+          else
+            idx = pick;
+          if (idx >= zrm_ctx.menu.num_candidates)
+            idx = -1;
+          rime_api->free_context(&zrm_ctx);
+        }
+        zrm_trace("PICK," + std::to_string(pick) + "," + std::to_string(idx));
+        if (idx >= 0)
+          _ZrmDeleteCandidate(session_id, (size_t)idx);
+        _Respond(ipc_id, eat);
+        _UpdateUI(ipc_id);
+        m_active_session = ipc_id;
+        return TRUE;
+      }
+      if (keyEvent.keycode == ibus::Keycode::Escape) {
+        s_zrm_del_mode.erase(ipc_id);
+        _Respond(ipc_id, eat);
+        _UpdateUI(ipc_id);
+        m_active_session = ipc_id;
+        return TRUE;
+      }
+    }
+    if (!(keyEvent.mask & ibus::Modifier::RELEASE_MASK))
+      s_zrm_del_mode.erase(ipc_id);  // 其它键（按下）退出删词模式；抬键不掉模式
+  }
+  // TSF 送来的 Delete 往往不带 SHIFT 位（GetKeyboardState 快照问题），改用物理键状态判断
+  bool zrm_shift_down =
+      (keyEvent.mask & ibus::Modifier::SHIFT_MASK) ||
+      ((::GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
+  if (keyEvent.keycode == ibus::Keycode::Delete && zrm_shift_down &&
+      !(keyEvent.mask & ibus::Modifier::RELEASE_MASK)) {
+    RIME_STRUCT(RimeContext, zrm_chk);
+    bool zrm_has_menu = false;
+    if (rime_api->get_context(session_id, &zrm_chk)) {
+      zrm_has_menu = zrm_chk.menu.num_candidates > 0;
+      rime_api->free_context(&zrm_chk);
+    }
+    if (!zrm_has_menu)
+      goto zrm_normal_key;
+    zrm_trace("MODE");
+    s_zrm_del_mode[ipc_id] = 1;
+    _Respond(ipc_id, eat);
+    _UpdateUI(ipc_id);
+    m_active_session = ipc_id;
+    return TRUE;  // 进入删词模式，等回车/数字/Esc
+  }
+zrm_normal_key:
   Bool handled = rime_api->process_key(session_id, keyEvent.keycode,
                                        expand_ibus_modifier(keyEvent.mask));
   // vim_mode when keydown only
@@ -537,6 +683,10 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
 
   _GetStatus(weasel_status, ipc_id, weasel_context);
 
+  // 删词模式提示
+  if (s_zrm_del_mode.find(ipc_id) != s_zrm_del_mode.end())
+    weasel_context.aux.str = L"删词：回车删首词 / 1-9 删对应候选 / Esc 取消";
+
   // 模式提示：切形 / 字(调)+简(繁)，画在编码行右侧
   {
     if (rime_api->get_option(session_id, "shape_mode")) {
@@ -770,6 +920,8 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
     actions.push_back("commit");
     std::wstring commit_text_w = escape_string(u8tow(commit.text));
     body.append(L"commit=").append(commit_text_w).append(L"\n");
+    if (commit.text)
+      _ZrmBlacklistRestore(commit.text);
     rime_api->free_commit(&commit);
   }
 

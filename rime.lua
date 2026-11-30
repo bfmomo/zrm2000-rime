@@ -13,6 +13,7 @@ append_single = require("zrm_append_single")
 one_code = require("zrm_one_code")
 quick_hint = require("zrm_quick_hint")
 word_shape = require("zrm_word_shape")
+blacklist = require("zrm_blacklist")
 
 function commit_notifier(ctx)
   if ctx:get_option("shape_mode") then

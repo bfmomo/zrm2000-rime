@@ -280,14 +280,19 @@ a{color:#1467c6}
 <tr><th>功能</th><th>按键</th><th>功能</th><th>按键</th></tr>
 <tr><td>选第 1 候选（上屏）</td><td><span class="kbd">空格</span></td><td>选第 2 / 3 候选</td><td><span class="kbd">;</span> / <span class="kbd">'</span></td></tr>
 <tr><td>编码内光标左 / 右移</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>翻页</td><td><span class="kbd">[</span> / <span class="kbd">]</span></td></tr>
-<tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
+<tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F3</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
+<tr><td>方案与开关菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>删词</td><td><span class="kbd">Shift</span>+<span class="kbd">Delete</span> → 回车删首词 / 1-9 删序号</td></tr>
 <tr><td>中英临时切换</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F9</span>/<span class="kbd">F10</span></td><td>中英标点</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">3</span></td></tr>
 <tr><td>简繁输出</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">4</span></td><td>全半角</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">5</span></td></tr>
 </table>
 <h3>状态提示（编码行行首）</h3>
 <p>候选窗编码行最左边显示当前模式：<code>字简</code>/<code>字繁</code>（字优先+简/繁）、<code>调简</code>/<code>调繁</code>（调频优先+简/繁）、<code>切形</code>（切形状态）。</p>
-<h3>设置菜单（Ctrl+Shift+F4）</h3>
+<h3>设置菜单（Ctrl+Shift+F3）</h3>
 <p>共 3 项，按数字键切换：1. 字优先 / 调频优先；2. 字符集·繁简（简 / 简繁）；3. 输出简繁（简体 / 繁体）。</p>
+<h3>方案与开关菜单（Ctrl+Shift+F4，等同 F4）</h3>
+<p>弹出「方案選單」，默认 1 个方案 + 6 个开关：1. 自然码2000（精简词典）；2. 中文→英文；3. 半角→全角；4. 中文标点→英文标点；5. 简体→繁体；6. 正常→切形；7. 字优先→调频优先。要用完整词典，请在「输入法设定」里勾选自然码2000（完整词典），菜单里才会出现第二个方案。</p>
+<h3>删词（Shift+Delete）</h3>
+<p>按 Shift+Delete 进入删词模式（此时不删词，编码行出现提示），再按回车删首词，或按 1-9 删对应序号，Esc 取消。自造词/学习词从用户词典删除；基础词库的词写入 %APPDATA%\Rime\zrm_blacklist.txt，以后提交含该词的文本会自动恢复。</p>
 <h3>单字与形码提示</h3>
 <ul>
 <li><b>只打 1 码</b>：先列<b>单字</b>（按频次，不再截断成 3 个）；第 1 空格上屏、第 2 <code>;</code>、第 3 <code>'</code>，更多字用数字键或翻页；词和自造词排在单字后面。</li>

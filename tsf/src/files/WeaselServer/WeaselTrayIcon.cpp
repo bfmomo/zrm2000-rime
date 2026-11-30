@@ -22,6 +22,15 @@ void WeaselTrayIcon::CustomizeMenu(HMENU hMenu) {
   // 资源文件(.rc)是 UTF-16，git 视为二进制、升级时无法合并；因此这里运行期删项，
   // 保持 WeaselServer.rc 与上游逐字节一致。
   ::DeleteMenu(hMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
+  // 资源里的命令 ID 可能与 ID_WEASELTRAY_FORUM 不一致（实测菜单仍出现该项），
+  // 再按文字兜底删一遍：任何含“讨论”的项都去掉。
+  for (int i = ::GetMenuItemCount(hMenu) - 1; i >= 0; --i) {
+    wchar_t text[128] = {0};
+    if (::GetMenuStringW(hMenu, i, text, 128, MF_BYPOSITION) > 0 &&
+        ::wcsstr(text, L"讨论") != nullptr) {
+      ::DeleteMenu(hMenu, i, MF_BYPOSITION);
+    }
+  }
 }
 
 BOOL WeaselTrayIcon::Create(HWND hTargetWnd) {

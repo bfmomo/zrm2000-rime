@@ -1,7 +1,7 @@
 # Rime schema: 自然码2000 v2（标点优先）
 schema:
   schema_id: zrm2000
-  name: "自然码2000"
+  name: "自然码2000（完整词典）"
   version: "2009+v2"
   author:
     - 周志农（自然码发明人）
@@ -14,7 +14,7 @@ schema:
 switches:
   - name: ascii_mode
     reset: 0
-    states: [ 中文, 西文 ]
+    states: [ 中文, 英文 ]
   - name: full_shape
     reset: 0
     states: [ 半角, 全角 ]
@@ -30,9 +30,6 @@ switches:
   - name: freq_first
     reset: 0
     states: [ 字优先, 调频优先 ]
-  - name: charset_trad
-    reset: 1
-    states: [ 简, 简繁 ]
 engine:
   processors:
     - ascii_composer
@@ -68,6 +65,7 @@ engine:
     - lua_filter@charset
     - lua_filter@mode_display
     - lua_filter@quick_hint
+    - lua_filter@blacklist
     - simplifier
     - uniquifier
 
@@ -165,6 +163,8 @@ key_binder:
     - { when: always, accept: "Control+Shift+percent", toggle: full_shape }
     - { when: always, accept: "Alt+backslash", toggle: shape_mode }
     - { when: always, accept: "Control+Shift+F11", toggle: shape_mode }
+    - { when: always, accept: "Control+Shift+F4", send: F4 }   # 词典组：精简 / 完整
+    - { when: always, accept: "Control+Shift+dollar", send: F4 }
     - { when: always, accept: "Control+Shift+F9", set_option: ascii_mode }
     - { when: always, accept: "Control+Shift+F10", unset_option: ascii_mode }
 

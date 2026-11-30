@@ -1,5 +1,5 @@
 patch:
   schema_list:
-    - schema: zrm2000
+    - schema: zrm2000_lite   # 默认只启用精简；需要完整词典请在「输入法设定」里勾选
     # - schema: zrm2000_code   # 需要官方 ,/. 编码时再启用
   menu/page_size: 9

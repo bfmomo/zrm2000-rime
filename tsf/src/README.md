@@ -94,3 +94,17 @@
 
 （WeaselServer.exe 比上一版 1,287,168 B 大，是 msbuild 默认链接未做 @BT@/OPT:REF,ICF@BT@ 的静态 boost；
 导入表与上一版一致：@BT@rime.dll@BT@ / @BT@WINHTTP.dll@BT@ / @BT@IMM32@BT@ / D2D / DWrite / D3D11 / DXGI。）
+
+## 日常构建（轻量包装）
+
+工程的权威构建仍是 msbuild（与上游一致）。日常只重编服务端时，用：
+
+    D:\workspace\rea\zrm2000-intel\work\bld\build_server.cmd   # IPC + UI + IPCServer + RimeWithWeasel + WeaselServer
+
+改 TSF 时用：
+
+    D:\workspace\rea\zrm2000-intel\work\bld\build_tsf.cmd      # IPC/UI/TSF 的 x64 + x86
+
+两者都是 vcvars64 + 若干条 msbuild /p:BuildProjectReferences=false 的包装，产物统一落在 input\weasel\output\。
+
+链接选项：weasel.props 里加了 /OPT:REF /OPT:ICF，WeaselServer.exe 从 2.60 MB 压到约 1.37 MB（旧手链产物是 1.29 MB）。

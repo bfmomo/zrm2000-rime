@@ -1,9 +1,9 @@
--- Ctrl+Shift+F4：开/关设置菜单；菜单内数字键切换开关；Esc/空格/回车关闭
+-- Ctrl+Shift+F3：开/关设置菜单（F4 用于方案/词典组选单）；菜单内数字键切换开关；Esc/空格/回车关闭
 -- 注：Rime 的 key:repr() 修饰键顺序不定（可能是 Shift+Control+F4），故按子串判断
 local def = require("zrm_settings_def")
 
 local function is_toggle_key(r)
-  return r:find("F4", 1, true) ~= nil
+  return r:find("F3", 1, true) ~= nil
      and r:find("Control", 1, true) ~= nil
      and r:find("Shift", 1, true) ~= nil
 end
