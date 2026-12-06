@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自然码2000 使用说明</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;margin:0;background:#f5f7fa;color:#333;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:24px;text-align:center;color:#0f4f96}
+.sec{background:#fff;border:1px solid #e3e6ea;border-radius:10px;margin:18px 0;padding:20px 24px}
+.sec h2{font-size:19px;color:#1467c6;border-left:4px solid #1467c6;padding-left:10px;margin-top:0}
+.sec h3{font-size:16px;color:#333}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+td,th{border:1px solid #d9dde3;padding:4px 8px;text-align:center;font-size:14px}
+th{background:#eef4fb}
+code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:13px}
+a{color:#1467c6}
+.kbd{display:inline-block;border:1px solid #c7ccd4;border-bottom-width:2px;border-radius:4px;padding:0 6px;background:#fff;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>自然码2000 使用说明（Rime/小狼毫复刻版）</h1>
+
+<div class="sec">
+<h2>一、双拼键位</h2>
+<p>双拼 = 声母（1 键） + 韵母（1 键），每个字 2 键。</p>
+<div style="text-align:center;border:1px solid #d9dde3;border-radius:6px;padding:6px;background:#fff"><svg style="max-width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" width="708" height="225" viewBox="0 0 708 225">
+  <title>汉语拼音字母表（声母韵母组合）</title>
+  <desc>据原图 1:1 重绘；所有表格线统一为单线，相邻单元格共用同一条边框。</desc>
+  <rect x="0" y="0" width="708" height="225" fill="#ffffff"/>
+  <g id="borders" fill="none" stroke="#000000" stroke-width="1" shape-rendering="crispEdges">
+    <path d="M 0.5 0.5 H 707.5 M 0.5 75.5 H 707.5 M 30.5 148.5 H 673.5 M 64.5 221.5 H 568.5 M 0.5 0.5 V 75.5 M 67.5 0.5 V 75.5 M 138.5 0.5 V 75.5 M 210.5 0.5 V 75.5 M 281.5 0.5 V 75.5 M 352.5 0.5 V 75.5 M 423.5 0.5 V 75.5 M 495.5 0.5 V 75.5 M 567.5 0.5 V 75.5 M 636.5 0.5 V 75.5 M 707.5 0.5 V 75.5 M 30.5 75.5 V 148.5 M 100.5 75.5 V 148.5 M 172.5 75.5 V 148.5 M 244.5 75.5 V 148.5 M 315.5 75.5 V 148.5 M 388.5 75.5 V 148.5 M 459.5 75.5 V 148.5 M 532.5 75.5 V 148.5 M 603.5 75.5 V 148.5 M 673.5 75.5 V 148.5 M 64.5 148.5 V 221.5 M 134.5 148.5 V 221.5 M 207.5 148.5 V 221.5 M 278.5 148.5 V 221.5 M 350.5 148.5 V 221.5 M 423.5 148.5 V 221.5 M 495.5 148.5 V 221.5 M 568.5 148.5 V 221.5"/>
+  </g>
+  <g id="labels" fill="#000000">
+    <!-- Q -->
+    <text x="15.2" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">Q</text>
+    <text x="33.0" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">七</text>
+    <text x="16.5" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">iu</text>
+    <text x="33.2" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">优</text>
+    <!-- W -->
+    <text x="83.8" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">W</text>
+    <text x="104.0" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">屋</text>
+    <text x="84.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">ua</text>
+    <text x="104.2" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">挖</text>
+    <text x="86.5" y="68.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ia</text>
+    <text x="101.2" y="68.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">呀</text>
+    <!-- E -->
+    <text x="157.5" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">E</text>
+    <text x="173.0" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">恶</text>
+    <text x="159.2" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">e</text>
+    <text x="170.8" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">二</text>
+    <!-- R -->
+    <text x="227.5" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">R</text>
+    <text x="244.2" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">日</text>
+    <text x="222.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">uan</text>
+    <text x="250.8" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">弯</text>
+    <text x="223.0" y="68.8" font-family="'Times New Roman', 'Times', serif" font-size="17">üan</text>
+    <text x="250.8" y="68.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">元</text>
+    <!-- T -->
+    <text x="300.5" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">T</text>
+    <text x="316.2" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">特</text>
+    <text x="298.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">ue</text>
+    <text x="316.8" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">约</text>
+    <!-- Y -->
+    <text x="371.8" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">Y</text>
+    <text x="387.2" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">衣</text>
+    <text x="367.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">uai</text>
+    <text x="391.8" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">外</text>
+    <text x="366.5" y="68.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ing</text>
+    <text x="392.0" y="68.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">英</text>
+    <!-- U -->
+    <text x="432.5" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">U sh</text>
+    <text x="471.0" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">诗</text>
+    <text x="446.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">u</text>
+    <text x="458.0" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">屋</text>
+    <!-- I -->
+    <text x="507.2" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">I ch</text>
+    <text x="537.5" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">吃</text>
+    <text x="518.5" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">i</text>
+    <text x="527.2" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">衣</text>
+    <!-- O -->
+    <text x="584.0" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">O</text>
+    <text x="601.2" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">喔</text>
+    <text x="587.5" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">o</text>
+    <text x="599.2" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">握</text>
+    <text x="593.0" y="68.8" font-family="'Times New Roman', 'Times', serif" font-size="17">uo</text>
+    <!-- P -->
+    <text x="655.5" y="23.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">P</text>
+    <text x="671.0" y="23.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">坡</text>
+    <text x="652.0" y="45.0" font-family="'Times New Roman', 'Times', serif" font-size="17">un</text>
+    <text x="673.0" y="45.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">温</text>
+    <text x="653.0" y="68.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ün</text>
+    <text x="672.8" y="68.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">晕</text>
+    <!-- A -->
+    <text x="49.0" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">A</text>
+    <text x="63.8" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">啊</text>
+    <text x="62.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">a</text>
+    <!-- S -->
+    <text x="121.2" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">S</text>
+    <text x="135.5" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">思</text>
+    <text x="110.5" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">iong</text>
+    <text x="146.2" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">拥</text>
+    <text x="113.5" y="141.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ong</text>
+    <text x="142.8" y="141.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">翁</text>
+    <!-- D -->
+    <text x="191.5" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">D</text>
+    <text x="208.0" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">德</text>
+    <text x="182.0" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">uang</text>
+    <text x="220.0" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">汪</text>
+    <text x="183.5" y="141.8" font-family="'Times New Roman', 'Times', serif" font-size="17">iang</text>
+    <text x="217.0" y="141.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">洋</text>
+    <!-- F -->
+    <text x="263.5" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">F</text>
+    <text x="278.2" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">佛</text>
+    <text x="261.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">en</text>
+    <text x="281.8" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">恩</text>
+    <!-- G -->
+    <text x="335.0" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">G</text>
+    <text x="352.5" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">哥</text>
+    <text x="329.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">eng</text>
+    <text x="357.2" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">亨</text>
+    <!-- H -->
+    <text x="406.5" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">H</text>
+    <text x="423.5" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">喝</text>
+    <text x="400.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">ang</text>
+    <text x="429.5" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">昂</text>
+    <text x="415.8" y="141.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ng</text>
+    <!-- J -->
+    <text x="480.5" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">J</text>
+    <text x="494.2" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">机</text>
+    <text x="478.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">an</text>
+    <text x="497.8" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">安</text>
+    <!-- K -->
+    <text x="550.8" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">K</text>
+    <text x="567.2" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">科</text>
+    <text x="549.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">ao</text>
+    <text x="568.0" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">凹</text>
+    <!-- L -->
+    <text x="622.8" y="95.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">L</text>
+    <text x="637.0" y="95.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">勒</text>
+    <text x="622.2" y="118.0" font-family="'Times New Roman', 'Times', serif" font-size="17">ai</text>
+    <text x="638.0" y="118.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">埃</text>
+    <!-- Z -->
+    <text x="82.5" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">Z</text>
+    <text x="97.5" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">资</text>
+    <text x="83.2" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ei</text>
+    <text x="100.0" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">诶</text>
+    <!-- X -->
+    <text x="153.8" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">X</text>
+    <text x="167.5" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">西</text>
+    <text x="153.5" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ie</text>
+    <text x="169.2" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">椰</text>
+    <!-- C -->
+    <text x="226.0" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">C</text>
+    <text x="242.0" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">词</text>
+    <text x="222.5" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">iao</text>
+    <text x="247.2" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">腰</text>
+    <!-- V -->
+    <text x="287.8" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">V zh</text>
+    <text x="326.2" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">支</text>
+    <text x="298.0" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ui</text>
+    <text x="316.2" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">微</text>
+    <text x="303.0" y="216.5" font-family="'Times New Roman', 'Times', serif" font-size="17">ü</text>
+    <text x="310.0" y="216.5" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">余</text>
+    <!-- B -->
+    <text x="370.8" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">B</text>
+    <text x="387.0" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">播</text>
+    <text x="368.5" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ou</text>
+    <text x="389.0" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">欧</text>
+    <!-- N -->
+    <text x="441.5" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">N</text>
+    <text x="458.5" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">呐</text>
+    <text x="442.5" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">in</text>
+    <text x="460.0" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">音</text>
+    <!-- M -->
+    <text x="512.8" y="169.0" font-family="'Arial', 'Helvetica', sans-serif" font-size="18">M</text>
+    <text x="532.0" y="169.0" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">摸</text>
+    <text x="510.5" y="191.8" font-family="'Times New Roman', 'Times', serif" font-size="17">ian</text>
+    <text x="536.2" y="191.8" font-family="'SimSun', '宋体', 'STSong', serif" font-size="18">烟</text>
+  </g>
+</svg>
+</div>
+<h3>1. 声母键位</h3>
+<table>
+<tr><th>声母</th><th>键</th><th>声母</th><th>键</th><th>声母</th><th>键</th><th>声母</th><th>键</th></tr>
+<tr><td>b</td><td>b</td><td>p</td><td>p</td><td>m</td><td>m</td><td>f</td><td>f</td></tr>
+<tr><td>d</td><td>d</td><td>t</td><td>t</td><td>n</td><td>n</td><td>l</td><td>l</td></tr>
+<tr><td>g</td><td>g</td><td>k</td><td>k</td><td>h</td><td>h</td><td>j</td><td>j</td></tr>
+<tr><td>q</td><td>q</td><td>x</td><td>x</td><td>zh</td><td>v</td><td>ch</td><td>i</td></tr>
+<tr><td>sh</td><td>u</td><td>r</td><td>r</td><td>z</td><td>z</td><td>c</td><td>c</td></tr>
+<tr><td>s</td><td>s</td><td>y</td><td>y</td><td>w</td><td>w</td></tr>
+</table>
+<h3>2. 韵母键位</h3>
+<table>
+<tr><th>韵母</th><th>键</th><th>韵母</th><th>键</th><th>韵母</th><th>键</th><th>韵母</th><th>键</th></tr>
+<tr><td>a</td><td>a</td><td>o</td><td>o</td><td>e</td><td>e</td><td>i</td><td>i</td></tr>
+<tr><td>u</td><td>u</td><td>ü</td><td>v</td><td>ai</td><td>l</td><td>ei</td><td>z</td></tr>
+<tr><td>ui</td><td>v</td><td>ao</td><td>k</td><td>ou</td><td>b</td><td>iu</td><td>q</td></tr>
+<tr><td>ie</td><td>x</td><td>üe</td><td>t</td><td>er</td><td>r</td><td>an</td><td>j</td></tr>
+<tr><td>en</td><td>f</td><td>in</td><td>n</td><td>un</td><td>p</td><td>ün</td><td>p</td></tr>
+<tr><td>ang</td><td>h</td><td>eng</td><td>g</td><td>ing</td><td>y</td><td>ong</td><td>s</td></tr>
+<tr><td>ia</td><td>w</td><td>ua</td><td>w</td><td>uo</td><td>o</td><td>iao</td><td>c</td></tr>
+<tr><td>uai</td><td>y</td><td>ian</td><td>m</td><td>uan</td><td>r</td><td>üan</td><td>r</td></tr>
+<tr><td>uang</td><td>d</td><td>iang</td><td>d</td><td>iong</td><td>s</td></tr>
+</table>
+<p>零声母字直接用韵母，如：啊=aa、爱=ai、安=an、昂=ah、恩=en、儿=er、哦=oo、欧=ou。</p>
+<h3>3. 双拼例字</h3>
+<table>
+<tr><th>字</th><th>拼音</th><th>编码</th><th>字</th><th>拼音</th><th>编码</th><th>字</th><th>拼音</th><th>编码</th></tr>
+<tr><td>的</td><td>de</td><td>de</td><td>是</td><td>shi</td><td>ui</td><td>我</td><td>wo</td><td>wo</td></tr>
+<tr><td>六</td><td>liu</td><td>lq</td><td>方</td><td>fang</td><td>fh</td><td>恒</td><td>heng</td><td>hg</td></tr>
+<tr><td>石</td><td>shi</td><td>ui</td><td>中</td><td>zhong</td><td>vs</td><td>限</td><td>xian</td><td>xm</td></tr>
+</table>
+</div>
+
+<div class="sec">
+<h2>二、形码（辅形码）键位</h2>
+<p>形码 = 偏旁部首的<b>读音声母</b>（声母用自然码键：zh→v、ch→i、sh→u）。多数部件照读音取键，只有少数（日、月、目、扌、氵 等）为避重码改用特殊键，见下表。单字 = 双拼 2 键 + 第一形码 + 第二形码 = 4 键。</p>
+<p>依《自然码手册 2006》第 22 页「基础辅助形码」，并与本方案码表（自然码2009新春版 V7.27）逐字核对：</p>
+<table>
+<tr><th>键</th><th>部件</th><th>键</th><th>部件</th></tr>
+<tr><td><b>a</b></td><td>一 丨 亅 乚 乛 フ ㄥ</td><td><b>n</b></td><td>女 牛 牜 ⺧ 鸟</td></tr>
+<tr><td><b>b</b></td><td>八 丷 卜 冖 宀 匕 比 白 贝 疒 鼻</td><td><b>o</b></td><td>日 曰 月 目</td></tr>
+<tr><td><b>c</b></td><td>艹 卄 廾 廿 屮 卝 寸</td><td><b>p</b></td><td>ノ 彡 片 皮 疋 攴</td></tr>
+<tr><td><b>d</b></td><td>丶 冫 氵 刀 刂 リ ㄍ ⺈ 丁 歹 癶</td><td><b>q</b></td><td>七 犭 犬 丌 欠 气 且</td></tr>
+<tr><td><b>e</b></td><td>二 儿 阝 耳 卩</td><td><b>r</b></td><td>亻 人 入 肉</td></tr>
+<tr><td><b>f</b></td><td>扌 丰 反 方 风 父 缶 巿</td><td><b>s</b></td><td>三 罒 巳 纟 糹 糸 厶</td></tr>
+<tr><td><b>g</b></td><td>乚 ㄅ ㄋ 勹 弓 工 广 艮 戈 瓜 谷 革 骨 鬼 夬 罓</td><td><b>t</b></td><td>土 田</td></tr>
+<tr><td><b>h</b></td><td>灬 火 禾 户 虍 黑 乊 厷</td><td><b>u</b></td><td>水 手 食 飠 饣 示 礻 山 石 尸 十 士 矢 殳 舌 身 豕 鼠 生</td></tr>
+<tr><td><b>i</b></td><td>厂 川 巛 亍 车 虫 臣 辰 赤 齿 髟 豖</td><td><b>v</b></td><td>隹 ⺮ 爫 爪 豸 止 至 舟 兆</td></tr>
+<tr><td><b>j</b></td><td>几 九 己 巾 斤 钅 金 见 臼 角</td><td><b>w</b></td><td>文 亠 攵 夂 夊 ㄨ 王 韦 瓦</td></tr>
+<tr><td><b>k</b></td><td>コ 凵 匚 冂 口 囗 丂</td><td><b>x</b></td><td>彳 小 心 忄 血 彐 夕 习 西 辛</td></tr>
+<tr><td><b>l</b></td><td>力 六 立 龙 耒 卤 鹿</td><td><b>y</b></td><td>乙 又 已 讠 言 幺 尤 尢 冘 衣 衤 羊 牙 业 由 用 页 酉 鱼 雨 羽 聿 乑 乂</td></tr>
+<tr><td><b>m</b></td><td>木 门 毛 马 米 矛 母 皿 尨 麻 丏 每</td><td><b>z</b></td><td>辶 廴 子 自 走 足 ⻊ 卆</td></tr>
+</table>
+<p><b>最容易记错的几个</b>：<b>日、曰、月、目 → o</b>（“圆的 o”，不是 r / y / m）；<b>扌 → f</b>（“扶手 f”），<b>手 → u</b>；<b>氵 → d</b>（点），<b>水 → u</b>；<b>宀 / 冖 → b</b>（宝盖）；按自然码声母：<b>虫、车 → i</b>（ch），<b>山、石、手、水、食、示、十、士 → u</b>（sh），<b>竹(⺮)、隹 → v</b>（zh）。</p>
+<p>每个部件另有一个“韵母”（手册表里跟在部件后面，如“木u”），只在<b>切形</b>（Ctrl+Shift+F11）查难字时才用；普通输入只打声母键。</p>
+<h3>形码例字</h3>
+<table>
+<tr><th>字</th><th>双拼</th><th>第一形码</th><th>第二形码</th><th>全码</th></tr>
+<tr><td>明</td><td>my</td><td>o(日)</td><td>o(月)</td><td>myoo</td></tr>
+<tr><td>晴</td><td>qy</td><td>o(日)</td><td>q(青)</td><td>qyoq</td></tr>
+<tr><td>打</td><td>da</td><td>f(扌)</td><td>d(丁)</td><td>dafd</td></tr>
+<tr><td>江</td><td>jd</td><td>d(氵)</td><td>g(工)</td><td>jddg</td></tr>
+<tr><td>泉</td><td>qr</td><td>u(水)</td><td>b(白)</td><td>qrub</td></tr>
+<tr><td>码</td><td>ma</td><td>u(石)</td><td>m(马)</td><td>maum</td></tr>
+<tr><td>笔</td><td>bi</td><td>v(竹)</td><td>m(毛)</td><td>bivm</td></tr>
+<tr><td>妈</td><td>ma</td><td>n(女)</td><td>m(马)</td><td>manm</td></tr>
+<tr><td>问</td><td>wf</td><td>m(门)</td><td>k(口)</td><td>wfkm</td></tr>
+<tr><td>限</td><td>xm</td><td>e(阝)</td><td>g(艮)</td><td>xmeg</td></tr>
+<tr><td>的</td><td>de</td><td>b(白)</td><td>u(勺)</td><td>debu</td></tr>
+</table>
+<p>（原表按读音想当然填写——日→r、月→y、扌→u、氵→u，与码表不符；本表已按 2006 版手册更正并逐字核对码表。）</p>
+</div>
+
+<div class="sec">
+<h2>三、编码规则</h2>
+<ol>
+<li><b>单字</b>：双拼 2 键 + 形码 2 键 = 4 键（形码可只打 1 键）。</li>
+<li><b>双字词</b>：每字双拼 2 键 = 4 键。如 流放 = lq + fh = <code>lqfh</code>。</li>
+<li><b>三字词</b>：每字双拼 2 键 = 6 键；或首字母缩写。</li>
+<li><b>四字以上</b>：首字母缩写。如 党和国家领导人 = <code>dhgr</code>。</li>
+<li><b>逐字造词</b>：打整码后翻页出单字，逐字选，自动记忆成词。</li>
+</ol>
+<h3>首末形码（双字词 6 码）</h3>
+<p>双字词全码 = <b>词码(4) + 首字主形 + 末字主形 = 6 码</b>。例：效果 = <code>xcgo</code>（词码）+ <code>w</code>（效的主形）+ <code>a</code>（果的主形）= <code>xcgowa</code>。</p>
+<p><b>形码可以只输一部分就调序，不必输全：</b></p>
+<ul>
+<li>打 <b>4 码</b>（<code>xcgo</code>）→ 每个候选后面显示还差的 2 个形码（效果<code>wa</code>、小国<code>ak</code>、小郭<code>ae</code>…）。</li>
+<li>再打 <b>1 个形码</b>（<code>xcgow</code>）→ 匹配的词（效果）自动排到最前，注释显示剩下那 1 个形码 <code>a</code>。</li>
+<li>打全 <b>6 码</b>（<code>xcgowa</code>）→ 精确命中。</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>四、常用操作</h2>
+<table>
+<tr><th>功能</th><th>按键</th><th>功能</th><th>按键</th></tr>
+<tr><td>选第 1 候选（上屏）</td><td><span class="kbd">空格</span></td><td>选第 2 / 3 候选</td><td><span class="kbd">;</span> / <span class="kbd">'</span></td></tr>
+<tr><td>编码内光标左 / 右移</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>翻页</td><td><span class="kbd">[</span> / <span class="kbd">]</span></td></tr>
+<tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
+<tr><td>中英临时切换</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F9</span>/<span class="kbd">F10</span></td><td>中英标点</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">3</span></td></tr>
+<tr><td>简繁输出</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">4</span></td><td>全半角</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">5</span></td></tr>
+</table>
+<h3>状态提示（编码行行首）</h3>
+<p>候选窗编码行最左边显示当前模式：<code>字简</code>/<code>字繁</code>（字优先+简/繁）、<code>调简</code>/<code>调繁</code>（调频优先+简/繁）、<code>切形</code>（切形状态）。</p>
+<h3>设置菜单（Ctrl+Shift+F4）</h3>
+<p>共 3 项，按数字键切换：1. 字优先 / 调频优先；2. 字符集·繁简（简 / 简繁）；3. 输出简繁（简体 / 繁体）。</p>
+<h3>单字与形码提示</h3>
+<ul>
+<li><b>只打 1 码</b>：只出 3 个高频单字（第 1 空格上屏、第 2 <code>;</code>、第 3 <code>'</code>），不显示多余编码。</li>
+<li><b>打 2~3 码</b>：单字优先（「字优先」档下）；候选后面显示该字的剩余形码。</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>五、相关链接</h2>
+<p>自然码官网：<a href="https://www.ziranma.com.cn/">https://www.ziranma.com.cn/</a></p>
+<p>Rime/小狼毫官方文档：<a href="https://rime.im/docs/">https://rime.im/docs/</a></p>
+<p>本复刻版仓库：<a href="https://gitee.com/shenzewen-ts/zrm2000-rime">https://gitee.com/shenzewen-ts/zrm2000-rime</a>（GitHub 镜像：<a href="https://github.com/bfmomo/zrm2000-rime">github.com/bfmomo/zrm2000-rime</a>）</p>
+<p><b>参加讨论（论坛）</b>：<a href="https://rime.im/discuss/">https://rime.im/discuss/</a></p>
+<p><b>百度贴吧（自然码）</b>：<a href="https://tieba.baidu.com/f?kw=%E8%87%AA%E7%84%B6%E7%A0%81">https://tieba.baidu.com/f?kw=自然码</a></p>
+<p><b>网络空间下载地址</b>：<a href="https://bfmomo.ysepan.com/#/ml/1556397">https://bfmomo.ysepan.com/#/ml/1556397</a></p>
+</div>
+
+<div class="sec">
+<h2>六、联网说明</h2>
+<p>本输入法运行时<b>不做任何自动联网</b>。唯一联网动作是：你手动点语言栏「检查新版本」时，向 Gitee 取一次版本号（不含任何用户数据）；有新版才弹窗提示，确认后才用浏览器打开下载页。</p>
+<ul>
+<li>一次 HTTPS GET，约 1 秒</li>
+<li>检查地址在注册表 <code>HKCU\Software\Rime\Weasel\UpdateVersionUrl</code>，可改可清空</li>
+<li>完整核查见随包 <code>联网情况说明.md</code></li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>七、用户数据备份</h2>
+<p>你的用户数据都在 <code>%APPDATA%\Rime\</code>。<b>卸载不会删它，升级也只覆盖方案文件（旧版留 <code>*.bak</code>），词频与自造词保留</b>；只有换机、改过 <code>*.custom.yaml</code> / <code>custom_phrase.txt</code> / <code>lua\</code>、或要彻底清理时，才需要先备份：</p>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>文件 / 目录</th><th>内容</th></tr>
+<tr><td><code>zrm2000.userdb.userdb</code>（或 <code>*.userdb</code> 文件夹）</td><td>词频、自造词、调频记录</td></tr>
+<tr><td><code>custom_phrase.txt</code></td><td>自定义短语</td></tr>
+<tr><td><code>user.yaml</code></td><td>方案选择等</td></tr>
+</table>
+<p>备份方法：把上面几项复制到别的目录；重装后放回 <code>%APPDATA%\Rime\</code>，再在托盘菜单点一次「重新部署」即可。</p>
+<h3>卸载 / 升级会怎样</h3>
+<ul>
+<li><b>卸载小狼毫不会删</b> <code>%APPDATA%\Rime\</code>：卸载程序只注销输入法、清注册表和 <code>C:\Program Files\Rime\...</code> 程序目录，用户目录原样保留，重装后自动沿用。</li>
+<li><b>升级只覆盖“包里带的”</b>：本方案的 <code>zrm2000.schema.yaml</code>、<code>zrm2000_code.schema.yaml</code>、<code>zrm2000.dict.yaml</code>、<code>custom_phrase.txt</code>、<code>rime.lua</code>、<code>default.custom.yaml</code>、<code>weasel.custom.yaml</code> 会被新版覆盖（旧文件自动存成 <code>*.bak</code>）；<code>lua\</code> 目录整体替换、<b>不留备份</b>。</li>
+<li><b>不会被覆盖</b>：<code>*.userdb</code>（词频/自造词）、<code>user.yaml</code>、<code>installation.yaml</code>、<code>build\</code>、<code>sync\</code>，以及安装包里没有的任何文件。</li>
+<li>小狼毫官方安装包只写程序目录、不写 <code>%APPDATA%\Rime</code>；只有当它内置的 <code>default.yaml</code> 或方案版本比你的新时，才把旧副本挪到 <code>%APPDATA%\Rime\trash\</code> 再重建。</li>
+<li>因此真正需要备份的是：<b>换机</b>、<b>自己改过 <code>*.custom.yaml</code> / <code>custom_phrase.txt</code> / <code>lua\</code></b>、或<b>要彻底清理</b>的时候。</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>
