@@ -14,6 +14,9 @@
 #include <vector>
 #include <algorithm>
 #include <cwctype>
+#include <ctime>
+#include <fstream>
+#include <cstdlib>
 #include <winhttp.h>
 #pragma comment(lib, "winhttp.lib")
 
@@ -22,7 +25,7 @@
 namespace fs = std::filesystem;
 
 // 自然码2000 定制：移除 WinSparkle 自动更新，手动"检查更新"改为比对永硕空间版本标识。
-#define ZRM_VERSION L"1.2.3"
+#define ZRM_VERSION L"1.2.20"
 
 class WeaselServerApp {
  public:
@@ -61,7 +64,8 @@ class WeaselServerApp {
   }
 
   // ---- 自然码2000 手动检查更新：WinHTTP 拉取版本标识并比对 ----
-  static std::string HttpGet(const std::wstring& url) {
+  static std::string HttpGet(const std::wstring& url,
+                             DWORD recv_timeout_ms = 10000) {
     std::string result;
     URL_COMPONENTS uc = {};
     uc.dwStructSize = sizeof(uc);
@@ -79,7 +83,7 @@ class WeaselServerApp {
     if (!hs)
       return result;
     // 严格超时：网络异常时最多阻塞 10 秒（线程内），不会拖死消息循环
-    WinHttpSetTimeouts(hs, 3000, 3000, 5000, 10000);
+    WinHttpSetTimeouts(hs, 3000, 3000, 5000, recv_timeout_ms);
     HINTERNET hc = WinHttpConnect(hs, host, uc.nPort, 0);
     if (hc) {
       HINTERNET hr = WinHttpOpenRequest(hc, L"GET", urlpath, NULL,
@@ -153,32 +157,121 @@ class WeaselServerApp {
   static bool check_update() {
     // 放到后台线程执行，绝不阻塞 WeaselServer 的消息循环
     // （否则 TSF 连不上服务，会把 AutoCAD/资源管理器等一切正在打字的程序卡死）
-    std::thread([]() { _check_update_now(); }).detach();
+    std::thread([]() { _check_update_now(false); }).detach();
     return true;
   }
 
-  static bool _check_update_now() {
-    std::wstring ver_url, dl_url;
+  // 托盘菜单「每天自动检查更新」开关：切换 HKCU\Software\Rime\Weasel\AutoUpdate
+  static bool toggle_auto_update() {
+    bool enable = !ZrmAutoUpdateEnabled();
+    ZrmSetAutoUpdateEnabled(enable);
+    if (enable) {
+      _zrm_set_reg_string(L"LastAutoUpdateCheck", L"0");
+    }
+    return true;
+  }
+
+  // 每天自动检查一次更新：只在服务端启动时检查一次（24 小时内不重复联网）
+  static void start_auto_update_monitor() {
+    std::thread([]() { _auto_update_tick(); }).detach();
+  }
+
+  static void _auto_update_tick() {
+    if (!ZrmAutoUpdateEnabled())
+      return;
+    time_t now = ::time(nullptr);
+    std::wstring last;
+    long long last_check = 0;
+    if (RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
+                          L"LastAutoUpdateCheck", last) == ERROR_SUCCESS &&
+        !last.empty())
+      last_check = _wtoi64(last.c_str());
+    if (last_check > 0 && (now - (time_t)last_check) < 24 * 3600)
+      return;
+    // 先记时间：网络异常时也等 24 小时再试，避免每分钟都去连服务器
+    _zrm_set_reg_string(L"LastAutoUpdateCheck",
+                        std::to_wstring((long long)now));
+    _check_update_now(true);
+  }
+
+  static void _zrm_set_reg_string(const wchar_t* name,
+                                  const std::wstring& value) {
+    HKEY hKey = NULL;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel", 0, NULL,
+                        0, KEY_SET_VALUE, NULL, &hKey, NULL) == ERROR_SUCCESS) {
+      RegSetValueExW(hKey, name, 0, REG_SZ, (const BYTE*)value.c_str(),
+                     (DWORD)((value.size() + 1) * sizeof(wchar_t)));
+      RegCloseKey(hKey);
+    }
+  }
+
+  // 自动升级：从 Gitee 发布页下载对应版本的 setup.exe，静默安装（需管理员）
+  static void _auto_upgrade(const std::wstring& tag) {
+    std::wstring ver = tag;
+    if (!ver.empty() && (ver[0] == L'v' || ver[0] == L'V'))
+      ver.erase(ver.begin());
+    std::wstring releases =
+        L"https://gitee.com/shenzewen-ts/zrm2000-rime/releases";
+    std::wstring configured;
+    if (RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
+                          L"UpdateDownloadUrl", configured) == ERROR_SUCCESS &&
+        !configured.empty())
+      releases = configured;
+    while (!releases.empty() && releases.back() == L'/')
+      releases.pop_back();
+    std::wstring url = releases + L"/download/" + tag + L"/zrm2000-rime-" +
+                       ver + L"-setup.exe";
+    wchar_t tmp[MAX_PATH] = {0};
+    GetTempPathW(MAX_PATH, tmp);
+    std::wstring file =
+        std::wstring(tmp) + L"zrm2000-rime-" + ver + L"-setup.exe";
+    std::string data = HttpGet(url, 60000);
+    bool downloaded = false;
+    if (!data.empty()) {
+      std::ofstream out(fs::path(file), std::ios::binary | std::ios::trunc);
+      if (out) {
+        out.write(data.data(), (std::streamsize)data.size());
+        out.close();
+        downloaded = out.good();
+      }
+    }
+    if (!downloaded) {
+      std::wstring msg = L"自动升级失败：无法从 Gitee 下载安装包。\n" + url +
+                         L"\n\n是否打开下载页面手动下载？";
+      if (MessageBoxW(NULL, msg.c_str(), L"自然码2000 自动升级",
+                      MB_YESNO | MB_ICONWARNING) == IDYES)
+        ShellExecuteW(NULL, L"open", releases.c_str(), NULL, NULL,
+                      SW_SHOWNORMAL);
+      return;
+    }
+    HINSTANCE h = ShellExecuteW(NULL, L"runas", file.c_str(), L"/S", NULL,
+                                SW_SHOWNORMAL);
+    if ((INT_PTR)h <= 32) {
+      MessageBoxW(NULL,
+                  L"自动升级：无法启动安装程序（可能取消了管理员授权）。",
+                  L"自然码2000 自动升级", MB_OK | MB_ICONWARNING);
+    }
+  }
+
+  static bool _check_update_now(bool autoCheck) {
+    std::wstring ver_url;
     // zrm2000: 没有该值时用内置默认地址（全新安装不会弹“未配置”）；显式清空才算关闭。
     LSTATUS vst = RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
                                     L"UpdateVersionUrl", ver_url);
     if (vst == ERROR_FILE_NOT_FOUND) {
       ver_url = L"https://gitee.com/api/v5/repos/shenzewen-ts/zrm2000-rime/tags";
     } else if (vst != ERROR_SUCCESS || ver_url.empty()) {
-      MessageBoxW(NULL, L"检查更新已关闭（注册表 UpdateVersionUrl 为空）",
-                  L"自然码2000 检查更新", MB_OK | MB_ICONINFORMATION);
+      if (!autoCheck)
+        MessageBoxW(NULL, L"检查更新已关闭（注册表 UpdateVersionUrl 为空）",
+                    L"自然码2000 检查更新", MB_OK | MB_ICONINFORMATION);
       return false;
-    }
-    if (RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
-                          L"UpdateDownloadUrl", dl_url) != ERROR_SUCCESS ||
-        dl_url.empty()) {
-      dl_url = L"https://gitee.com/shenzewen-ts/zrm2000-rime/releases";
     }
 
     std::string body = HttpGet(ver_url);
     if (body.empty()) {
-      MessageBoxW(NULL, L"检查更新失败：无法访问更新地址。",
-                  L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
+      if (!autoCheck)
+        MessageBoxW(NULL, L"检查更新失败：无法访问更新地址。",
+                    L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
       return false;
     }
 
@@ -214,18 +307,20 @@ class WeaselServerApp {
     }
     auto local = ParseVersion(ZRM_VERSION);
     if (remote.empty()) {
-      MessageBoxW(NULL, L"更新地址返回的内容不是版本号。",
-                  L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
+      if (!autoCheck)
+        MessageBoxW(NULL, L"更新地址返回的内容不是版本号。",
+                    L"自然码2000 检查更新", MB_OK | MB_ICONWARNING);
       return false;
     }
 
     if (IsNewer(remote, local)) {
-      std::wstring msg = L"发现新版本 " + remote_str + L"，是否前往下载？";
+      std::wstring msg = L"发现新版本 " + remote_str +
+                         L"，是否立即自动升级？\n（将从 Gitee 下载安装包并安装）";
       int r = MessageBoxW(NULL, msg.c_str(), L"自然码2000 检查更新",
                           MB_YESNO | MB_ICONQUESTION);
-      if (r == IDYES && !dl_url.empty())
-        ShellExecuteW(NULL, L"open", dl_url.c_str(), NULL, NULL, SW_SHOWNORMAL);
-    } else {
+      if (r == IDYES)
+        _auto_upgrade(remote_str);
+    } else if (!autoCheck) {
       MessageBoxW(NULL, L"已是最新版本。", L"自然码2000 检查更新",
                   MB_OK | MB_ICONINFORMATION);
     }

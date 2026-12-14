@@ -26,6 +26,9 @@ static void zrm_trace(const std::string& msg) {
 static RimeApi* rime_api;
 // 自然码2000：删词模式（值 = 1 表示已按 Shift+Delete，等待回车/数字）
 static std::map<WeaselSessionId, int> s_zrm_del_mode;
+// 删词模式提示（服务端 aux 与客户端 IPC 响应共用）
+static const std::wstring kZrmDelHint =
+    L"删词：回车删首词 / 1-9 删对应候选 / Esc 取消";
 WeaselSessionId _GenerateNewWeaselSessionId(SessionStatusMap sm, DWORD pid) {
   if (sm.empty())
     return (WeaselSessionId)(pid + 1);
@@ -685,7 +688,7 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
 
   // 删词模式提示
   if (s_zrm_del_mode.find(ipc_id) != s_zrm_del_mode.end())
-    weasel_context.aux.str = L"删词：回车删首词 / 1-9 删对应候选 / Esc 取消";
+    weasel_context.aux.str = kZrmDelHint;
 
   // 模式提示：切形 / 字(调)+简(繁)，画在编码行右侧
   {
@@ -1067,6 +1070,9 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
         }
         body.append(L"ctx.mode=").append(escape_string(mode)).append(L"\n");
       }
+      // 删词模式提示：客户端候选窗从 IPC 响应的 ctx.aux 取提示
+      if (s_zrm_del_mode.find(ipc_id) != s_zrm_del_mode.end())
+        body.append(L"ctx.aux=").append(escape_string(kZrmDelHint)).append(L"\n");
     }
     if (has_candidates) {
       std::wstringstream ss;

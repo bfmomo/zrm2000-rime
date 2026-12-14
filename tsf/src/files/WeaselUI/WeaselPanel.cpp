@@ -565,7 +565,11 @@ bool WeaselPanel::_DrawPreedit(const Text& text, bool isPreedit) {
   PtTextFormat& pTextFormat = m_pD2D->pPreeditFormat;
 
   if (!t.empty()) {
-    const TextRange& range = m_layout->GetPreeditRange();
+    // 用本段文字自己的高亮属性；aux 通常无属性 → 整段绘制
+    TextRange range;
+    for (size_t j = 0; j < text.attributes.size(); ++j)
+      if (text.attributes[j].type == HIGHLIGHTED)
+        range = text.attributes[j].range;
     if (range.start < range.end) {
       auto before_str = t.substr(0, range.start);
       auto hilited_str = t.substr(range.start, range.end - range.start);

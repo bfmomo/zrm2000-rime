@@ -1,6 +1,7 @@
 ﻿#include "stdafx.h"
 #include "WeaselTrayIcon.h"
 #include <atlstr.h>
+#include <WeaselUtility.h>
 
 // nasty
 #include <resource.h>
@@ -30,6 +31,24 @@ void WeaselTrayIcon::CustomizeMenu(HMENU hMenu) {
         ::wcsstr(text, L"讨论") != nullptr) {
       ::DeleteMenu(hMenu, i, MF_BYPOSITION);
     }
+  }
+  // 自然码2000：「每天自动检查更新」开关（勾选状态来自注册表 AutoUpdate，默认开）
+  {
+    UINT flags =
+        MF_STRING | (ZrmAutoUpdateEnabled() ? MF_CHECKED : MF_UNCHECKED);
+    int check_pos = -1;
+    for (int i = 0; i < ::GetMenuItemCount(hMenu); ++i) {
+      if (::GetMenuItemID(hMenu, i) == ID_WEASELTRAY_CHECKUPDATE) {
+        check_pos = i;
+        break;
+      }
+    }
+    if (check_pos >= 0)
+      ::InsertMenuW(hMenu, check_pos + 1, MF_BYPOSITION | flags,
+                    ID_WEASELTRAY_AUTOUPDATE, L"每天自动检查更新(&A)");
+    else
+      ::AppendMenuW(hMenu, flags, ID_WEASELTRAY_AUTOUPDATE,
+                    L"每天自动检查更新(&A)");
   }
 }
 

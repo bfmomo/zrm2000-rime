@@ -34,6 +34,8 @@ void HorizontalLayout::DoLayout() {
   if (!_context.aux.str.empty()) {
     _LayoutInlineRect(_auxSize, false, false, pgw, pgh, w, width, height,
                       _auxiliaryRect);
+    // 提示行从 w（含 offsetX、margin 与模式提示宽）起画，窗口宽度要按它的右边界补足
+    width = MAX(width, _auxiliaryRect.right + real_margin_x);
   }
 
   int row_cnt = 0;
