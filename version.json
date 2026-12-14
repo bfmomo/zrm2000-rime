@@ -1,12 +1,12 @@
 {
   "product": "zrm2000-rime",
-  "version": "1.2.20",
-  "released": "2026-12-14",
+  "version": "1.2.21",
+  "released": "2026-12-15",
   "weasel_tsf": "0.17.4.1",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
   "schema": "zrm2000.schema.yaml",
   "help": "zrm2000-help.html",
   "tsf": ["weaselx64.dll", "weasel.dll"],
-  "notes": "1.2.20: Win10/Win11 修复删词（Shift+Delete）与删词提示显示；托盘新增「每天自动检查更新」开关；发现新版本可从 Gitee 自动下载并静默升级"
+  "notes": "1.2.21: 语言栏菜单（检查新版本下方）新增「每天自动检查更新」开关，可关闭自动更新改为仅手动；Win10/Win11 删词与删词提示修复；发现新版本可从 Gitee 自动升级"
 }

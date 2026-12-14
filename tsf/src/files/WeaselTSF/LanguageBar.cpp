@@ -189,8 +189,25 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
       HMENU popupMenu = GetSubMenu(menu, 0);
       // 自然码2000：运行期隐去上游“参与讨论(Forum)”项；.rc 是 UTF-16，
       // git 视为二进制、改资源会让上游升级无法合并，故只改菜单不改资源。
-      if (popupMenu)
+      if (popupMenu) {
         DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
+        // 自然码2000：在「检查新版本」下追加「每天自动检查更新」开关
+        int check_pos = -1;
+        for (int i = 0; i < ::GetMenuItemCount(popupMenu); ++i) {
+          if (::GetMenuItemID(popupMenu, i) == ID_WEASELTRAY_CHECKUPDATE) {
+            check_pos = i;
+            break;
+          }
+        }
+        UINT au_flags =
+            MF_STRING | (ZrmAutoUpdateEnabled() ? MF_CHECKED : MF_UNCHECKED);
+        if (check_pos >= 0)
+          ::InsertMenuW(popupMenu, check_pos + 1, MF_BYPOSITION | au_flags,
+                        ID_WEASELTRAY_AUTOUPDATE, L"每天自动检查更新(&A)");
+        else
+          ::AppendMenuW(popupMenu, au_flags, ID_WEASELTRAY_AUTOUPDATE,
+                        L"每天自动检查更新(&A)");
+      }
       UINT wID = TrackPopupMenuEx(
           popupMenu, TPM_NONOTIFY | TPM_RETURNCMD | TPM_HORPOSANIMATION, pt.x,
           pt.y, hwnd, NULL);
@@ -204,8 +221,24 @@ STDMETHODIMP CLangBarItemButton::OnClick(TfLBIClick click,
 STDMETHODIMP CLangBarItemButton::InitMenu(ITfMenu* pMenu) {
   HMENU menu = LoadMenuW(g_hInst, MAKEINTRESOURCE(IDR_MENU_POPUP));
   HMENU popupMenu = GetSubMenu(menu, 0);
-  if (popupMenu)
+  if (popupMenu) {
     DeleteMenu(popupMenu, ID_WEASELTRAY_FORUM, MF_BYCOMMAND);
+    int check_pos = -1;
+    for (int i = 0; i < ::GetMenuItemCount(popupMenu); ++i) {
+      if (::GetMenuItemID(popupMenu, i) == ID_WEASELTRAY_CHECKUPDATE) {
+        check_pos = i;
+        break;
+      }
+    }
+    UINT au_flags =
+        MF_STRING | (ZrmAutoUpdateEnabled() ? MF_CHECKED : MF_UNCHECKED);
+    if (check_pos >= 0)
+      ::InsertMenuW(popupMenu, check_pos + 1, MF_BYPOSITION | au_flags,
+                    ID_WEASELTRAY_AUTOUPDATE, L"每天自动检查更新(&A)");
+    else
+      ::AppendMenuW(popupMenu, au_flags, ID_WEASELTRAY_AUTOUPDATE,
+                    L"每天自动检查更新(&A)");
+  }
   HMENU2ITfMenu(popupMenu, pMenu);
   DestroyMenu(menu);
   return S_OK;
@@ -394,6 +427,10 @@ void WeaselTSF::_HandleLangBarMenuSelect(UINT wID) {
       // zrm2000: 交给 WeaselServer 做版本比对（读注册表 UpdateVersionUrl，
       // 比对 Gitee 上的版本标识，有新版本时提示下载），与托盘"检查更新"同一套逻辑。
       m_client.TrayCommand(wID);
+      break;
+    case ID_WEASELTRAY_AUTOUPDATE:
+      // zrm2000：切换「每天自动检查更新」开关（HKCU\Software\Rime\Weasel\AutoUpdate）
+      ZrmSetAutoUpdateEnabled(!ZrmAutoUpdateEnabled());
       break;
     default:
       m_client.TrayCommand(wID);
