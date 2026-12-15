@@ -25,3 +25,6 @@
 *.html text eol=lf
 *.py text eol=lf
 *.sh text eol=lf
+
+# 八股文语法模型（二进制）
+*.gram binary

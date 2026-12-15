@@ -4,8 +4,13 @@
 -- 若没有精确匹配（含造词场景），自造词保持原位，不会被藏到末尾。
 local shape = require("zrm_shape")
 local char_shape = {}
-for code, chars in pairs(shape) do
-  for _, ch in ipairs(chars) do
+-- 按码排序遍历，避免 pairs() 的随机顺序在同一个字有多个形码时选到容错码，
+-- 让“首末形码”精确匹配的判定不稳定（2026-12-15：加入 grammar 后暴露）。
+local shape_codes = {}
+for code in pairs(shape) do shape_codes[#shape_codes + 1] = code end
+table.sort(shape_codes)
+for _, code in ipairs(shape_codes) do
+  for _, ch in ipairs(shape[code]) do
     if char_shape[ch] == nil then char_shape[ch] = code end
   end
 end

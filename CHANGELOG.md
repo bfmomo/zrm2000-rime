@@ -1,3 +1,18 @@
+## 1.3.0（2026-12-15）：借鉴 rime-moran 的 P0–P2（Win8.1+/Win7 同版同发）
+
+- **P0 自动测试**：新增 `tests/`（mira 引擎层回归，`tests/run-tests.sh` + GitHub Actions `.github/workflows/mira.yml`）。
+  覆盖 26 个一级简码、形码/词形码/整句、pin/万灵药加词等；`zrm2000` 与 `zrm2000_lite` 各 53 个 case（共 106 条断言）。
+- **P1 八股文语法模型**：两个 schema 挂上 `grammar: {language: zh-hans-t-essay-bgw, collocation_max_length: 4, collocation_min_length: 3}`，
+  同目录新增 `zh-hans-t-essay-bgw.gram`（40.9 MB，librime-octagram）。**没有开 `contextual_suggestions`**：实测它会把整句候选推到 6 码词前（lite 的 `uitibr` 由「实体」变「试题不人」），只用 grammar 参与整句解码后（另修复 `zrm_word_shape.lua` 的 char_shape 顺序不确定性，见 docs）106 PASS / 0 FAIL。
+- **P2 pin / 万灵药加词**：`lua/zrm_pin.lua`（自 rime-moran `moran_pin.lua` 移植，GPLv3，作者 kuroame）
+  - Ctrl+T 置顶/取消当前候选（📌；独立 `LevelDb("zrm_pin")`，同码最多 8 个，不参与普通调频）；
+  - `新编码//旧编码` → 选第 2 项（旧编码候选）上屏 → 该词以新编码登记；再打新编码出它；
+  - `speller/alphabet` 加 `/`（`/` 单个仍出「、」、`\` 仍出「、」，已加测试）。配置在 schema 的 `zrm.pin`。
+- 安装器：`setup.ps1`（stage2/stage）与 `install.ps1` 的文件复制清单加入 `zh-hans-t-essay-bgw.gram`；stage2/stage 已同步。
+- 未动版本号、未重打安装包、未提交/推送；Win7（stage7）未同步。
+
+- **本机部署 22:12**：已复制到 `%APPDATA%\Rime`（备份 `zrmbak-p0p2-20261215`），WeaselDeployer /deploy 成功、重启 WeaselServer；`default.custom.yaml` 加 `switcher/caption: "〔方案选单〕"` 解决方案菜单繁体；**去掉遗留的「全拼」**（`luna_quanpin.schema.yaml` 等，AppData + stage2/stage + setup 清单）。`,.` 切词已加回归测试（输入中 `,` 改候选组；不输入时 `,`/`.` 仍为「，」「。」）。
+
 ## 1.2.3（2026-12-07）
 
 - Windows 7 支持：安装器检测到 6.1 时改用内置小狼毫 0.14.3（官方 0.15+ 要求 Win8.1，

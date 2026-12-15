@@ -13,7 +13,8 @@ $files = @(
   'custom_phrase.txt',
   'rime.lua',
   'default.custom.yaml',
-  'weasel.custom.yaml'
+  'weasel.custom.yaml',
+  'zh-hans-t-essay-bgw.gram'
 )
 # lua modules: replace the folder instead of merging (a second run would
 # otherwise create lua\lua and rime.lua would fail to find its modules)

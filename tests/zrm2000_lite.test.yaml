@@ -1,0 +1,152 @@
+schema: zrm2000_lite
+source_dir: ..
+script: |
+  function eq(left, right)
+    print("Left  = " .. tostring(left))
+    print("Right = " .. tostring(right))
+    return left == right
+  end
+  function remember_cand_sig()
+    saved_cand_sig = tostring(#cand) .. "|" .. tostring(cand[2] and cand[2].text) .. "|" .. tostring(cand[4] and cand[4].text) .. "|" .. tostring(preedit)
+    return cand[1].text == "流放"
+  end
+  function cand_sig_changed()
+    local now = tostring(#cand) .. "|" .. tostring(cand[2] and cand[2].text) .. "|" .. tostring(cand[4] and cand[4].text) .. "|" .. tostring(preedit)
+    return saved_cand_sig ~= nil and now ~= saved_cand_sig
+  end
+  function haspin()
+    local c = cand[1] and cand[1].comment or ""
+    return string.find(c, "📌", 1, true) ~= nil
+  end
+  function nopin()
+    local c = cand[1] and cand[1].comment or ""
+    return string.find(c, "📌", 1, true) == nil
+  end
+  function has(text)
+    for _, c in ipairs(cand) do
+      if c.text == text then return true end
+    end
+    print("missing: " .. text)
+    local shown = {}
+    for i = 1, math.min(#cand, 15) do shown[#shown + 1] = i .. ":" .. cand[i].text end
+    print("cand: " .. table.concat(shown, " | "))
+    return false
+  end
+
+deploy:
+  default:
+    tests:
+      # 26 one-code shortcuts: first candidate must be fixed (1.2.19)
+      - send: a
+        assert: eq(cand[1].text, "啊")
+      - send: b
+        assert: eq(cand[1].text, "不")
+      - send: c
+        assert: eq(cand[1].text, "次")
+      - send: d
+        assert: eq(cand[1].text, "的")
+      - send: e
+        assert: eq(cand[1].text, "二")
+      - send: f
+        assert: eq(cand[1].text, "非")
+      - send: g
+        assert: eq(cand[1].text, "个")
+      - send: h
+        assert: eq(cand[1].text, "和")
+      - send: i
+        assert: eq(cand[1].text, "出")
+      - send: j
+        assert: eq(cand[1].text, "及")
+      - send: k
+        assert: eq(cand[1].text, "可")
+      - send: l
+        assert: eq(cand[1].text, "了")
+      - send: m
+        assert: eq(cand[1].text, "没")
+      - send: n
+        assert: eq(cand[1].text, "你")
+      - send: o
+        assert: eq(cand[1].text, "哦")
+      - send: p
+        assert: eq(cand[1].text, "片")
+      - send: q
+        assert: eq(cand[1].text, "七")
+      - send: r
+        assert: eq(cand[1].text, "人")
+      - send: s
+        assert: eq(cand[1].text, "三")
+      - send: t
+        assert: eq(cand[1].text, "他")
+      - send: u
+        assert: eq(cand[1].text, "是")
+      - send: v
+        assert: eq(cand[1].text, "着")
+      - send: w
+        assert: eq(cand[1].text, "我")
+      - send: x
+        assert: eq(cand[1].text, "小")
+      - send: y
+        assert: eq(cand[1].text, "一")
+      - send: z
+        assert: eq(cand[1].text, "在")
+
+      # shape-code / word-shape / sentence smoke cases
+      - send: debu
+        assert: eq(cand[1].text, "的")
+      - send: uiop
+        assert: eq(cand[1].text, "是")
+      - send: uitibr
+        assert: eq(cand[1].text, "实体")
+      - send: uitiar
+        assert: has("尸体")
+      - send: jijxmm
+        assert: eq(cand[1].text, "机械")
+      - send: jixx
+        assert: eq(cand[1].text, "机械")
+      - send: jixxmm
+        assert: eq(cand[1].text, "机械")
+      - send: tuuugrku
+        assert: eq(cand[1].text, "图书馆")
+      - send: jisrji
+        assert: eq(cand[1].text, "计算机")
+      - send: kextjiuu
+        assert: eq(cand[1].text, "科学技术")
+      - send: lqfhdf
+        assert: eq(cand[1].text, "流放")
+      - send: wodepb
+        assert: eq(cand[1].text, "我的")
+      - send: xcgo
+        assert: has("效果")
+      - send: xcgow
+        assert: eq(cand[1].text, "效果")
+      - send: ui
+        assert: has("是")
+
+      # pin: Ctrl+T 置顶当前首候选，再按一次取消（操作后恢复原状，可重复跑）
+      - send: "de"
+        assert: eq(cand[1].text, "的") and nopin()
+      - send: "de{Control+t}"
+        assert: haspin()
+      - send: "de{Control+t}"
+        assert: nopin()
+      - send: "de"
+        assert: eq(cand[1].text, "的") and nopin()
+      # panacea 万灵药加词：新编码//旧编码 → 选旧编码候选(第2项) → 再用新编码出词
+      - send: "zzzz//jisrji 2 zzzz"
+        assert: eq(cand[1].text, "计算机") and haspin()
+      - send: "zzzz"
+        assert: eq(cand[1].text, "计算机") and haspin()
+      - send: "zzzz{Control+t}"
+        assert: nopin()
+      - send: "zzzz"
+        assert: nopin()
+
+      # ,. 切词回归：输入中按 ',' 移动光标/切段，候选组改变；不合成时 , . 仍是中文标点
+      - send: "lqfhdf"
+        assert: remember_cand_sig()
+      - send: "lqfhdf,"
+        assert: cand_sig_changed()
+      - send: ","
+        assert: eq(commit, "，")
+      - send: "."
+        assert: eq(commit, "。")

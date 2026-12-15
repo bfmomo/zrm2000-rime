@@ -280,17 +280,22 @@ a{color:#1467c6}
 <tr><th>功能</th><th>按键</th><th>功能</th><th>按键</th></tr>
 <tr><td>选第 1 候选（上屏）</td><td><span class="kbd">空格</span></td><td>选第 2 / 3 候选</td><td><span class="kbd">;</span> / <span class="kbd">'</span></td></tr>
 <tr><td>编码内光标左 / 右移</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>翻页</td><td><span class="kbd">[</span> / <span class="kbd">]</span></td></tr>
-<tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
+<tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F3</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
+<tr><td>方案与开关菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>删词</td><td><span class="kbd">Shift</span>+<span class="kbd">Delete</span> → 回车删首词 / 1-9 删序号</td></tr>
 <tr><td>中英临时切换</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F9</span>/<span class="kbd">F10</span></td><td>中英标点</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">3</span></td></tr>
 <tr><td>简繁输出</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">4</span></td><td>全半角</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">5</span></td></tr>
 </table>
 <h3>状态提示（编码行行首）</h3>
 <p>候选窗编码行最左边显示当前模式：<code>字简</code>/<code>字繁</code>（字优先+简/繁）、<code>调简</code>/<code>调繁</code>（调频优先+简/繁）、<code>切形</code>（切形状态）。</p>
-<h3>设置菜单（Ctrl+Shift+F4）</h3>
+<h3>设置菜单（Ctrl+Shift+F3）</h3>
 <p>共 3 项，按数字键切换：1. 字优先 / 调频优先；2. 字符集·繁简（简 / 简繁）；3. 输出简繁（简体 / 繁体）。</p>
+<h3>方案与开关菜单（Ctrl+Shift+F4，等同 F4）</h3>
+<p>弹出「方案選單」，默认 1 个方案 + 6 个开关：1. 自然码2000（精简词典）；2. 中文→英文；3. 半角→全角；4. 中文标点→英文标点；5. 简体→繁体；6. 正常→切形；7. 字优先→调频优先。要用完整词典，请在「输入法设定」里勾选自然码2000（完整词典），菜单里才会出现第二个方案。</p>
+<h3>删词（Shift+Delete）</h3>
+<p>按 Shift+Delete 进入删词模式（此时不删词，编码行出现提示），再按回车删首词，或按 1-9 删对应序号，Esc 取消。自造词/学习词从用户词典删除；基础词库的词写入 %APPDATA%\Rime\zrm_blacklist.txt，以后提交含该词的文本会自动恢复。</p>
 <h3>单字与形码提示</h3>
 <ul>
-<li><b>只打 1 码</b>：只出 3 个高频单字（第 1 空格上屏、第 2 <code>;</code>、第 3 <code>'</code>），不显示多余编码。</li>
+<li><b>只打 1 码</b>：先列<b>单字</b>（按频次，不再截断成 3 个）；第 1 空格上屏、第 2 <code>;</code>、第 3 <code>'</code>，更多字用数字键或翻页；词和自造词排在单字后面。</li>
 <li><b>打 2~3 码</b>：单字优先（「字优先」档下）；候选后面显示该字的剩余形码。</li>
 </ul>
 </div>
@@ -344,6 +349,24 @@ a{color:#1467c6}
 </table>
 <p>例：<code>w</code>+空格 → 我；<code>d</code>+空格 → 的；<code>u</code>+空格 → 是（<code>u</code> 是 sh 声母）；<code>y</code>+空格 → 一。</p>
 </div>
+<div class="sec">
+<h2>九、v1.3.0 新功能（2026-12-15）</h2>
+<h3>1）八股文语法模型（整句更通顺）</h3>
+<p>方案内置 <code>zh-hans-t-essay-bgw.gram</code>（约 40.9 MB），使用 librime-octagram 的「八股文」统计语言模型，给整句候选的词语搭配打分。它只参与长句的整句解码；单字、短码、6 码词形码不受影响。不需要开关。</p>
+<p>如果不想用：把 <code>zrm2000.schema.yaml</code>（精简版是 <code>zrm2000_lite.schema.yaml</code>）里的 <code>grammar:</code> 整段改成 <code>grammar: {}</code>，重新部署即可。</p>
+<h3>2）置顶 Ctrl+T（📌）</h3>
+<p>候选窗里按 <code>Ctrl+T</code> 把当前高亮的候选置顶（显示 📌）；再按一次取消。同码最多 8 个置顶词；置顶词单独存放在用户目录的 zrm_pin 数据库里，不参与普通调频。</p>
+<h3>3）万灵药加词：新编码//旧编码</h3>
+<p>想让一个词用自己指定的编码：输入 <code>新编码//旧编码</code>（中间是<b>两个斜杠</b>），候选出现「➕📌」，按 <code>2</code> 选旧编码对应的那个词上屏，这个词就登记到了新编码。以后直接打新编码，首候选就是它（📌）。</p>
+<p>例：<code>zzzz//jisrji</code> → 按 <code>2</code> 上屏「计算机」→ 以后打 <code>zzzz</code> 首候选就是「计算机」。<br>注意：<code>speller</code> 的字母表为此放行了 <code>/</code>；单个 <code>/</code> 仍出「、」，<code>,</code> <code>.</code> 的中英文标点不变，原来的 <code>,.</code> 切段/单字组词也照常。</p>
+<h3>4）其它</h3>
+<ul>
+<li>方案选单的标题改为简体「〔方案选单〕」。</li>
+<li>移除了遗留的「全拼」方案（当前方案不引用它）。</li>
+<li>自动整词记忆照旧：逐字选完，下次整码召回；另可 Ctrl+T 手动置顶（见上）。</li>
+</ul>
+</div>
+
 </div>
 
 

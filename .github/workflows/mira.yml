@@ -1,0 +1,22 @@
+name: mira tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mira:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install opencc data
+        run: sudo apt-get update && sudo apt-get install -y opencc
+      - name: Download mira
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/mira" https://github.com/rimeinn/mira/releases/download/latest/mira-rime1.13.1-lua5.4
+          chmod +x "$RUNNER_TEMP/mira"
+      - name: Run zrm2000 tests
+        run: MIRA="$RUNNER_TEMP/mira" MIRA_CACHE="$RUNNER_TEMP/mira-cache" bash tests/run-tests.sh
