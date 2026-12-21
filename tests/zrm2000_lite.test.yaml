@@ -33,6 +33,11 @@ script: |
     return false
   end
 
+  saved = nil
+  function save_second() saved = cand[2] and cand[2].text; print('saved='..tostring(saved)); return saved ~= nil end
+  function save_third() saved = cand[3] and cand[3].text; print('saved='..tostring(saved)); return saved ~= nil end
+  function save_first() saved = cand[1] and cand[1].text; print('saved='..tostring(saved)); return saved ~= nil end
+
 deploy:
   default:
     tests:
@@ -90,39 +95,86 @@ deploy:
       - send: z
         assert: eq(cand[1].text, "在")
 
-      # shape-code / word-shape / sentence smoke cases
+      # 单字形码保留；词语形码已取消（2026-12-20）。
+      # 词语只认：2字4码双拼 / 3字3声母・6码全双拼 / 4字全声母・7码・8码全双拼 / 多字前三末一・全双拼。
       - send: debu
         assert: eq(cand[1].text, "的")
       - send: uiop
         assert: eq(cand[1].text, "是")
+      - send: uiti
+        assert: has("实体")
       - send: uitibr
-        assert: eq(cand[1].text, "实体")
-      - send: uitiar
-        assert: has("尸体")
-      - send: jijxmm
-        assert: eq(cand[1].text, "机械")
+        assert: cand[1].text ~= "实体"
       - send: jixx
-        assert: eq(cand[1].text, "机械")
+        assert: eq(cand[1].text, "机械") and eq(cand[1].comment or "", "")
       - send: jixxmm
-        assert: eq(cand[1].text, "机械")
+        assert: has("机械")
+      - send: jijxmm
+        assert: has("机械")
+      - send: uijj
+        assert: eq(cand[1].text, "市场经济") and eq(cand[1].comment or "", "")
+      - send: uijjd
+        assert: cand[1].text ~= "市场经济"
+      - send: uijjdd
+        assert: not has("市场经济")
+      - send: uiihjyj
+        assert: eq(#cand, 1) and eq(cand[1].text, "市场经济")
+      - send: uiihjyji
+        assert: eq(#cand, 1) and eq(cand[1].text, "市场经济")
+      - send: jdzemntsv
+        assert: eq(cand[1].text, "江泽民同志")
+      - send: jdzemntsvi
+        assert: eq(cand[1].text, "江泽民同志")
+      - send: jisrjiy
+        assert: eq(cand[1].text, "计算机业")
+      - send: lqf
+        assert: not has("流放")
       - send: tuuugrku
-        assert: eq(cand[1].text, "图书馆")
+        assert: has("图书馆")
       - send: jisrji
         assert: eq(cand[1].text, "计算机")
       - send: kextjiuu
         assert: eq(cand[1].text, "科学技术")
       - send: lqfhdf
-        assert: eq(cand[1].text, "流放")
+        assert: has("流放")
       - send: wodepb
-        assert: eq(cand[1].text, "我的")
+        assert: has("我的")
       - send: xcgo
         assert: has("效果")
       - send: xcgow
-        assert: eq(cand[1].text, "效果")
+        assert: has("效果")
       - send: ui
         assert: has("是")
 
-      # pin: Ctrl+T 置顶当前首候选，再按一次取消（操作后恢复原状，可重复跑）
+      # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
+      - send: "jixx "
+        assert: eq(commit, "机械")
+      - send: "jixx2"
+        assert: eq(commit, "急")
+      - send: "jixx!"
+        assert: eq(commit, "机械！")
+      - send: "jixx{Down} "
+        assert: eq(commit, "急")
+      - send: "jixx{Page_Down} "
+        assert: eq(commit, "具创新性")
+
+      # >4 码不出现单声母词语（4 码及以内仍按码长分层；双拼词/单字保留）
+      - send: "vhwulq"
+        assert: not has("转化为") and not has("转换为") and not has("中华网") and not has("中华武术") and not has("之后")
+      - send: "vhwulq"
+        assert: has("账务") and has("璋") and not has("着和物流")
+      - send: "vhwu"
+        assert: has("中华武术") and has("之后")
+      - send: "vhw"
+        assert: has("转化为") and has("转换为") and has("中华网")
+
+      # >4 码一律纯双拼：双拼切出的字词保留；单字形码提示为单码（如 神[?]）；单声母字不再出现
+      - send: "ufziliys"
+        assert: eq(cand[1].text, "身子利用") and eq(cand[7].text, "神") and (cand[7].comment or "") ~= ""
+      - send: "yubkuide"
+        assert: eq(cand[1].text, "预报") and eq(cand[4].text, "与") and (cand[4].comment or "") ~= ""
+
+      # pin：Ctrl+T 置顶当前首候选，再按一次取消（操作后恢复原状，可重复跑）
       - send: "de"
         assert: eq(cand[1].text, "的") and nopin()
       - send: "de{Control+t}"
@@ -141,12 +193,21 @@ deploy:
       - send: "zzzz"
         assert: nopin()
 
-      # ,. 切词回归：输入中按 ',' 移动光标/切段，候选组改变；不合成时 , . 仍是中文标点
-      - send: "lqfhdf"
-        assert: remember_cand_sig()
-      - send: "lqfhdf,"
-        assert: cand_sig_changed()
+      # 不在输入状态时，, . 仍是中文标点
       - send: ","
         assert: eq(commit, "，")
       - send: "."
         assert: eq(commit, "。")
+
+      # 6码造词：cvuuqi 选崔(3)后剩 uuqi（不再吃掉第二个 u）
+      - send: "cvuuqi2"
+        assert: (preedit or ""):gsub("%s+", "") == "崔uuqi"
+      # 三字自造词：崔→淑→其，上屏后自动生成三声母简码 cuq
+      - send: "cvuuqi2{Page_Down}{Page_Down}12"
+        assert: eq(commit, "崔淑其")
+      - send: "cuq"
+        assert: has("崔淑其")
+
+      # 造词中 n==6 时不再把单字形码 span 重写成2码（否则选“架”只吃 jw 留下 m）：tljw ,, o 选胎 → m 选架 → 空格上屏胎架
+      - send: "tljw,,o1m "
+        assert: eq(commit, "胎架")

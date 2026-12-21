@@ -9,9 +9,20 @@ local function is_single(s)
 end
 
 local function filter(input, env)
-  local typed = env.engine.context.input
-  local shape_on = env.engine.context:get_option("shape_mode")
+  local ctx = env.engine.context
+  local typed = ctx.input or ""
+  local shape_on = ctx:get_option("shape_mode")
   local n = #typed
+  local seg = ctx.composition:back()
+  local active = typed
+  if seg and seg._start ~= nil then active = typed:sub(seg._start + 1, seg._end) end
+  local zaoci = false
+  local segs = ctx.composition:toSegmentation():get_segments()
+  if #segs > 1 then zaoci = true end
+  for _, sg in ipairs(segs) do
+    local st = tostring(sg.status)
+    if st == "kSelected" or st == "kConfirmed" then zaoci = true end
+  end
   if n == 1 then
     for cand in input:iter() do yield(cand) end
     return
@@ -24,13 +35,9 @@ local function filter(input, env)
       local comment = nil
       if code and n > 0 then
         if #code > n and code:sub(1, n) == typed then
-          comment = code:sub(n + 1)
-        elseif is_single(cand.text) and n >= 3 and #code >= 4 and code ~= typed then
-          local head = typed:sub(1, 2)
-          local tail = typed:sub(-2)
-          if code:sub(1, 2) == head or code:sub(1, 2) == tail then
-            comment = code:sub(3)
-          end
+          comment = code:sub(n + 1, n + 1)
+        elseif is_single(cand.text) and n >= 3 and #code >= 4 and code ~= active then
+          comment = code:sub(3, 3)
         end
         if not comment and #code > n and code:sub(1, n) ~= typed then
           comment = "(" .. code .. ")"

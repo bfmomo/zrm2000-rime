@@ -1,3 +1,159 @@
+## 1.4.0（2026-12-21）— 双层提示行 / 单字逐编码形码 / 纯双拼与纯简拼 / 造词修复
+
+> 本版汇总 2026-12-18~21 的全部未发布改动（以下各小节保留当时记录）。
+
+### 未发布（2026-12-21 22:40）：修 造词中 n==6 时形码 span 被误改成2码（胎架→多出“太”）
+
+- 复现：tljw,,o→选胎 → jw + m→架 → 空格 → 剩 “m” → 出 太/台/泰。
+- 根因：选胎后 ctx.input 仍为 tlojw，+m 后 n==6 → no_initials 的 n==6 单字 span≥3→2 重写把 架(span3 jwm) 改成 span2(jw)，选架后留下 m。
+- 修：该重写条件加 `not has_sel0`（只在还没选过字的纯 6 码时生效）。修复后：tljw,,o1m + 空格 → commit 胎架。
+- 新增回归测试（lite+full）；mira 通过。
+
+### 未发布（2026-12-21 20:00）：无候选时不再显示（无候选）——上行留空、下行留编码，回车原样上屏
+
+- WeaselUI.cpp ApplyZrmBufferDisplay: candies 为空时在客户端 UI 副本塞一个空占位候选（candies/comments/labels 各 push 空 Text），使 labels[0] 的 `code│` 仍能画出来；preview 不再加「（无候选）」→ 上行只有 `_`。
+- 回车原样上屏：express_editor 的 XK_Return → CommitRawInput（已验证 hello/xyz/vvvv/zzzzzzzz 回车 commit 原文）。
+- 重编 TSF → weasel-aed9654966.dll，HKCU InprocServer32 指向它。
+
+### 未发布（2026-12-21 14:25）：纠正 4 码过滤——允许纯简拼，只去“混合”
+
+- 上一版误把纯简拼（中华武术/市场经济/警察学校/具创新性）也删了。
+- n==4：保留 (nchar==2 && span==4 双拼双字词)、(nchar==1 && span 2 或 4 单字)、或 is_initial_code(text,code) 的纯简拼（全声母/前三末一）；三者都不是的混合候选（同时双拼+简拼）才 drop；pinned/user_phrase 放行。
+- 恢复 uijj/jixx PgDn/vhwu 的旧断言；mira 144 PASS；deploy + server 重启。
+
+### 未发布（2026-12-21 11:05）：4 码不再出「双拼+简拼混合」的多字词
+
+- 用户截图 cink → 词内科 这类混合候选。
+- no_initials: n==4 时只留 (nchar==2 && span==4 双拼双字词) 或 (nchar==1 && (span==2 || span==4 完整四码单字))；pinned/user_phrase 放行。多字混合简拼（词内科/警察学校/具创新性/中华武术/市场经济）drop。
+- n>4 规则不变。pinned/自造词仍放行（zzzz→计算机 测试通过）。
+- mira 144 PASS；deploy，server 重启。
+
+### 未发布（2026-12-21 09:20）：删词不再调用 rime delete API（它会把 userdb 条目 commits 打成负数）
+
+- 现象：造词张五六 → 删词 → 再造词；vwl 有 张五六，vhwulq 没有。
+- 查：zrm_keys.log `DEL,张五六,ok=1` 正确；blacklist 已无 张五六 行（_ZrmBlacklistRestore 已删）。残留问题在 userdb：librime Memory::OnDeleteEntry 调 `user_dict_->UpdateEntry(entry, -1)` → v.commits<0（看到 c=-17）。再 commit 时 encoder 用 commits=0 更新 dee，不触发 revive（user_dictionary.cc:832-835 要 commits>0 才 `v.commits=-v.commits`）→ 该码下永远回不来。
+- 改：_ZrmDeleteCandidate 不再调用 rime_api->delete_candidate_on_current_page，只 `zrm_blacklist.txt` 写一行（按 输入码+文字 屏蔽）。重新造词 commit 同文本 → _ZrmBlacklistRestore 删黑名单行 → 原 userdb 词条还在 → 回来。重编 WeaselServer 已重启 (PID 15680, 9:12:52)。
+- 老数据：已存在负 commits 的张五六还需被 revive（+1 update）；本轮未自动清理。
+
+### 未发布（2026-12-21 09:00）：修 vhwulq 编码多出 w（cand.preedit 只读，赋值无效）
+
+- 根因：6码造词 n==6 重写时，璋 span 3→2 但 preedit 仍是 vhw（`cand.preedit = ...` 对该候选是只读、静默无效）→ Rime 拼 preedit = vhw + wulq = `vhw wulq`（多 w）。
+- 修：若 cand.preedit ≠ 前2码，改用 `Candidate(cand.type, pstart, pstart+2, text, comment)` 新建 SimpleCandidate 并 `sc.preedit = newpre`（SimpleCandidate 的 set_preedit 有效）；否则只改 `_end`。
+- 注：ShadowCandidate 第5参是 inherit_comment(bool) 不是 preedit，试过无效。
+- 实拍 vhwulq：`vhwulq│1 璋 w 2 张 g`（不再有空格/多 w）；mira 全量 PASS；deploy，server PID 7584 8:58:33。
+
+### 未发布（2026-12-21 08:48）：恢复上一轮误撤的 caret hook / mid / 形码放行（只去掉缓冲行移动）
+
+- 上一轮回退过度：把 select_notifier caret 自动定位（选单字后 caret → 下一音节末，修“编码插字符/多 w”）、mid 时跳过长码过滤、has_sel0 时单字形码 span≥3 放行也撤了 → 已全部恢复。
+- 仍保持：comma→Left, period→Right；bracketleft→Page_Up, bracketright→Page_Down；bufmove_processor 已从 schema/rime.lua 去掉（不再有缓冲行游走）。
+- 造词单字候选前置、单字逐编码单码提示、无候选 fallback、>4码纯双拼过滤、preedit 修复等都在。
+- mira 144 PASS；deploy，WeaselServer 8:47:06 重启 (PID 2412)。
+
+### 未发布（2026-12-21 08:25）：回退造词游走键位，出「候选版」（,.=←→；[]=翻页）
+
+- key_binder: comma→Left, period→Right（`when: composing`，替 ←→ 在编码间移光标）；bracketleft→Page_Up, bracketright→Page_Down（翻页）。
+- 撤掉 `lua_processor@bufmove_processor`（schema processors 与 rime.lua 绑定都删），撤 `zrm_no_initials` 的 select_notifier caret hook / mid 跳过 / has_sel0 形码 span 允许。
+- 保留『造词中’显示调整：有已选缓冲字时，下一字的纯双拼单字候选（span==2）仍提前显示；单字逐编码提示（单码）、造词单字也带形码提示、词语不挂形码、>4码纯双拼筛选、preedit 去多余u、删词记录 bug 修复、行高竖线/高亮背景等全保留。
+- mira 全量 PASS。已 deploy，WeaselServer 8:22:30 重启 (PID 23416)。
+
+### 未发布（2026-12-21 08:15）：[ 在无已选段时也能动候选高亮（循环上移）
+
+- 根因：hrishh 这种还没选字的状态 segs=1 kGuess → bufmove 早退 → key_binder `send: Up` 并不改变候选高亮（此环境下没效果）。
+- 改 zrm_bufmove：无 kSelected 段（found=false）时直接 `seg.selected_index = (cur-1) % cnt` 循环上移；cnt 用 get_candidate_at 枚举。已实拍验证 hris hh：1 缓冲行 → 4 輾 → 3 鬣。
+- 去掉了 bufmove 里 #segs<2 的早退；有 kSelected 段时仍走 reopen+高亮原字逻辑。
+- 实拍截图：work/ui20261221h_03_after_bracket.png
+
+### 未发布（2026-12-20 23:42）：修复 [ 缓冲移动后高亮没动（candidate_count 不存在）
+
+- 根因：zrm_bufmove 在 [ 之后用 `seg.menu:candidate_count()` 取候选数（pcall 失败被吞）→ 永不进入遍历 → `selected_index` 从来没设到 prevtext 的“崔”。[ 只是把 state 切到 cv uuqi、高亮仍在候选1财政。
+- 修：改成 `for i=0,200 do seg:get_candidate_at(i) …` 逐个找 `text==prevtext` → 设 `seg.selected_index=i`（mira 日志确认 set idx 2=崔）。同时删了调试日志行。
+- 已部署（AppData lua + deploy + server 重启）。mira 144 PASS。
+
+### 未发布（2026-12-20 23:35）：单字形码提示补齐 + [ 回候选移动 + 间距收紧
+
+- code_hint：n>=3 的单字候选一律 `comment = code:sub(3,3)`（不再要求 code 前2码==head/tail/active）→ whfgts 下 `4 抂 f 5 网 k 6 王 a 7 往 r…` 都显示了。
+- key_binder：bracketleft `when: has_menu → send: Up`（候选中上移）；树 buffer 状态时仍由 zrm_bufmove processor 先拦截。bracketright 仍 Page_Down。
+- weasel.custom `hilite_spacing: 6 → 3`（形码变单码后候选与注释的间隙收紧）。
+- 仍未做：翻页后 [ 变向回翻/到头候选间移动。
+
+### 未发布（2026-12-20 23:16）：造词单字形码提示（单码依次）+ 去掉 ,. 键位 + [ 改缓冲游走
+
+- code_hint: 造词态（kSelected 段/#segs>1）也给单字加形码提示，用当前 active 段的码判断；所有形码提示只显示**下一个**单码（`书 a`、`数 w`、`淑 d` …），输入该码后再提示下一个。
+- 去掉 comma/period 的候选导航绑定（用户说可以不用了）；zrm_bufmove 改受理 bracketleft（0x5b）：有缓冲段时 → reopen previous selection + caret=上一已选字 end。无缓冲时仍由 key_binder 送 Page_Up；bracketright 仍 Page_Down。
+- 未做：翻页后 [ 变向回翻/到头变候选间移动（循环）；缓冲字之间完整循环游走。
+- mira 144 PASS（删了 wode ,. 与旧 [ 相关测试）。
+
+### 未发布（2026-12-20 22:40）：修删词记错词 + []翻页/, .缓冲字游走
+
+- 修 WeaselServer `_ZrmDeleteCandidate`: 删前先取候选文字+输入 → 再删 → 写黑名单。原来删除后同 index 是下一个候选，黑名单记错词（把 崔/催熟 误删了）。重编 WeaselServer。清理 AppData 里 4 条误写黑名单（cvuuqi催熟/崔, ifyuvi陈与之/衬）。
+- 新 `zrm_bufmove.lua` (lua_processor@bufmove_processor, 在 key_binder 之前)：造词态按 , 或 . → `reopen_previous_selection` + caret=上一已选字 end → 回到该字码候补（如选崔后 , → preedit `cv uuqi`，候补含崔）并可追加形码。
+- `[` → Page_Up, `]` → Page_Down（翻页选字）；bracketleft 不再 Backspace。
+- mira 156 PASS（删了旧 [ 测试 6 条）。
+
+### 未发布（2026-12-20 22:10）：造词光标自动到音节后 + 行高竖线
+
+- `zrm_no_initials.lua` 加 `init` 的 `select_notifier`：选中单字后若还有剩余码且 caret 在末尾，自动把 `ctx.caret_pos` 设到下一音节末（选崔 → `uu‸qi`），随后打形码直接插在该音节后（`d` → `uud` → 淑；选淑后再 `d` → `qid` → 奇）。造词中（has_sel）允许单字形码 span≥3 的候选。
+- `WeaselUI.cpp ApplyZrmBufferDisplay`：caret 在中间（有 U+2038）不再 early return；仍做上行预览，下行代码里插入 `‸` 光标 → `uu‸qi│1 淑…`。
+- `WeaselPanel.cpp`：`│` 不再用字符画，改为 `FillRectangle` 行高竖线（zcode 去掉 │ 后量宽，线画在空隙），分隔明显。
+- 重编 TSF → weasel-ad3981e1ba.dll（HKCU 指向）。已 deploy lua，server 18876 (22:06:27)。mira 162 PASS。
+
+### 未发布（2026-12-20 21:35）：高亮背景不盖编码 + 造词时第二字单字前置
+
+- `WeaselPanel.cpp::_DrawCandidates`：labels[0] 含 `编码│序号` 时，高亮背景左缩 `zrmCodeWidth(i)`（= code 宽度），只盖 `1 崔`；编码段用 `m_style.text_color` 单独画（无高亮背景）。重编 TSF → 新 DLL `weasel-2b0049e2dd.dll`（sha 2B0049E2…），HKCU InprocServer32 指向它。
+- `zrm_no_initials.lua`：造词中（segments>1）且剩余>4码时，把 `nchar==1 且 span==2` 的单字候选提到候选最前——选崔后立刻是 书 数 树 输 属 熟 术 舒 鼠 叔 淑…；选够三字仍自动上屏并存三声母。
+- 测试 162 PASS（lite 83 + full 79）。
+
+### 未发布（2026-12-20 20:30）：编码色/多余u/[ 退回 三小修
+
+- `weasel.custom.yaml` 预案 zrm2000 加 `hilited_label_color: 0xFFA8C8F0`（Weasel 真正读这个 key；`hilited_candidate_label_color` 它不认）。高亮时编码/序号浅蓝、候选字白，不再同色一片。
+- `zrm_no_initials.lua` 6码单字重写 span 时同时 `cand.preedit = 前2码`：preedit 不再重复 u（cvuuqi → `cvuu qi`，点 . 高亮 崔 时也只显示 cv uuqi）。
+- `key_binder` bracketleft 改发 BackSpace（原 Left）：选崔进缓冲后按 [ 退回上一步的候选（cvuuqi 列表 1催熟 2崔…），不再把光标移进编码把编码顶到缓冲行。lite/full 两份 schema 同步；`jixx[` 变 preedit `jix`。
+- 测试 lite 83 + full 79 = **162 PASS / 0 FAIL**；AppData deploy + 重启 server PID 12652。截图 ui20261220e_*.png
+
+### 未发布（2026-12-20 20:10）：>4 码一律纯双拼 + 无候选时按双拼切字
+
+- `zrm_no_initials.lua`：n>4 纯字母输入时，只保留 `span == 2×字数`（全双拼）或 `字数≥4 且 span == 2×字数−1`（2n−1 双拼长码）的候选；单声母字/词、形码单字（3/4码）全被丢掉。特例：6码纯字母时单字候选的形码 span 原位改挂 2 码双拼（崔仍第 2）。
+- `zrm_code_hint.lua`：n>4 不再给单字加形码提示（`申 aa` 之类消失，n≤4 不变）。
+- 过滤后一个候选都不剩时（如删词后），不再显示「（无候选）」；fallback 用首音节双拼码从词典取单字候选（`zirjma` → 子 字 自 紫 仔 资 兹 姿 梓 …），这就是无词状态的双拼切字候选。
+- 测试：旧断言按新行为更新（如 jixxmm 现在可切出 机械；tuuugrku→图书馆；lqfhdf→流放 等），新增 ufziliys / yubkuide 两条纯双拼断言。lite 81 + full 77 = **158 PASS / 0 FAIL**。
+
+### 未发布（2026-12-20 19:45）：去三声母标注 + 无候选状态显示
+
+- `zrm_sanzi.lua` 的 Candidate comment 从「三声母」改成空（只剩第2候选快选键 `;`，与其它候选一致）。
+- WeaselUI.cpp `ApplyZrmBufferDisplay`：当 `ctx.cinfo.candies` 为空时上行显示 `字简 （无候选）_`（原来只有 `字简 _`）。修掉删词（屏蔽表把唯一候选滤掉）后候选窗空白无状态的问题。重编 TSF，HKCU 覆盖换新文件名 weasel-b8b91face3.dll（旧 weasel.dll 被进程占用），新进程加载新 DLL 实测。
+- 实测截图：`work/ui20261220c_01_cuq.png`（崔淑其 ; 无三声母标注）、`ui20261220c_02_vklmjp_nocand.png`（字简 （无候选）_）。
+
+### 未发布（2026-12-20 19:00）：6 码三字造词修 span + 三字自造词三声母简码
+
+- **造词不再吃码**：`zrm_no_initials` 在 6 码纯字母输入时，把单字候选的 `双拼+形码` span（3/4码）改挂到 `双拼 2 码`（原位置，排名不变）。`cvuuqi` → 崔 #3；选崔后 preedit 是 `崔uuqi`（不再 `崔uqi` 吃掉第二个 u）。4 码输入不动。
+- **三字自造词三声母简码**：新增 `lua/zrm_sanzi.lua`（`lua_translator@sanzi_translator`）。commit_notifier 记录任何 3 个汉字的 commit（如 6码选的 崔淑其 → cuq），存到 user_data_dir/`zrm_sanzi_initials.txt`；打 3 个字母（cuq）时 yield 候选，注释「三声母」。
+- mira：lite 79 + full 77 = **156 PASS / 0 FAIL**。
+
+### 未发布（2026-12-20 17:20）：按试用反馈——选候选直接上屏 + >4 码过滤单声母词语
+
+- **直接上屏**：撤回 fluid_editor → `express_editor`。空格=第1候选直接上屏；数字 / `;` / `'` 选候选也直接上屏；`.` / `,` 仍切候选高亮，`[` 仍向左切码（双层提示行外观不变，上行只是当前候选预览，不再有已确认缓冲段）。
+- **>4 码不出单声母词语**：新增 `lua/zrm_no_initials.lua`（`lua_filter@no_initials`）。输入长度>4 时隐藏每字一声母的词语：2字双声母、3字三声母、4字全声母、多字前三末一、以及由单声母单字拼出的整句。4码及以内照旧；双拼词、单字候选保留。`vhwulq` → 转化为/转换为/中华网/中华武术/之后 全部消失。
+- mira：两方案各 76 case，共 152 PASS / 0 FAIL。
+
+### 未发布（2026-12-20 凌晨）：原自然码式双层提示行 + 取消词语形码 + 新切码键位
+
+- **双层提示行**：WeaselUI 改成原自然码式——上行缓冲/预览（已确认字+高亮候选+`_`，楷体加大），下行 `当前编码│1 候选 2 候选 …`；label_format 去掉编号点。
+- **取消词语形码**：full 删 813,368 条（2字5码 189,726 / 2字6码 189,726 / 4字6码 433,916）；lite 删 438,870 条（2字5码 107,413 / 4字6码 331,457）。词语只认 2字4码双拼 / 3字3声母或6码全双拼 / 4字4声母、7码、8码全双拼 / 多字4码前三末一或全双拼；单字 1~4 码（含形码）不变。去掉 lua_filter@word_shape。
+- **fluid_editor 缓冲**：空格把候选确认进缓冲（不立即上屏），继续打接上；回车/标点上屏，Esc 取消。
+- **键位**：`[`=向左切码（Left）；`,`/`.`=上一/下一候选（原自然码 ←→）；`]`/`-`/`=` 翻页（PageUp/Down 也行）。
+- mira：两方案各 74 case，共 148 PASS / 0 FAIL。
+- 说明：`docs/原自然码式双层提示行与去词形码-2026-12-20.md`；词表脚本 `tools/build_no_word_shape_dict.py`。
+- 未 bump、未重打包、未 commit/push。本机 AppData 已 deploy；TSF 通过 HKCU CLSID 覆盖指向 `%LOCALAPPDATA%\ZrmWeaselUI\weasel.dll`；管理员回写脚本 `work\build\apply-ui-20261220-admin.ps1`。
+
+### 未发布（2026-12-18）：按码长分层 + 去掉二字三码
+
+- **码长分层（词）**：1 单字；2 单字/双字；3 单字（双拼+1形）或三字（三声母）——**去掉全部二字三码（全量 185,612 条）**；
+  4 单字/双字全双拼/四字全声母/多字前三末一；5 两字=双拼+首主形；6 两字=双拼+首末主形 / 三字全双拼 / 四字全声母+首末主形；
+  7 码以上全双拼，奇数长末字声母（4字 7/8、5字 9/10……），不再出形码。
+- 新生成 4字 6/7/8 码、5字以上 2n-1/2n 码、2字 5 码；撤销三字 8 码形码（三字只到 6 码全双拼）。字库 47.8→77.3 MB（lite 26.5→46.7 MB）；
+  `max_code_length` 10→40，`max_phrase_length` 10→20。`zrm_word_shape.lua`：两字/四字共用 4 码码位叠首末主形，三字不再猜形码。
+- Mira 回归：两方案各 62 case（124 条）全过；新增 4字 6/7/8、5字 9/10、lqf 不再出流放、jisrjiy→计算机业（旧 3字 7 码形码已改归四字）。
+- 未 bump 版本、未重打安装包、未提交/推送；本轮只做码长分层，词库行业分组未动。
 ## 1.3.0（2026-12-15）：借鉴 rime-moran 的 P0–P2（Win8.1+/Win7 同版同发）
 
 - **P0 自动测试**：新增 `tests/`（mira 引擎层回归，`tests/run-tests.sh` + GitHub Actions `.github/workflows/mira.yml`）。

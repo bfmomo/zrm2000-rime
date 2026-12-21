@@ -1,12 +1,15 @@
 {
   "product": "zrm2000-rime",
-  "version": "1.3.0",
-  "released": "2026-12-15",
+  "version": "1.4.0",
+  "released": "2026-12-21",
   "weasel_tsf": "0.17.4.1",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
   "schema": "zrm2000.schema.yaml",
   "help": "zrm2000-help.html",
-  "tsf": ["weaselx64.dll", "weasel.dll"],
-  "notes": "1.3.0: 八股文语法模型(zh-hans-t-essay-bgw) + 置顶/万灵药加词(Ctrl+T / 新编码//旧编码) + 修复首末形码随机性；方案选单改简体；移除遗留全拼；mira 自动测试。Win7 同步更新。"
+  "tsf": [
+    "weaselx64.dll",
+    "weasel.dll"
+  ],
+  "notes": "1.4.0: 自然码式双层提示行；单字逐编码单码形码提示；>4码纯双拼、4码只留双拼/纯简拼（去混合）；无候选上行留空下行编码、回车原样上屏；6码造词/形码插入；删词与黑名单修复；行高竖线、编码高亮背景分开。"
 }

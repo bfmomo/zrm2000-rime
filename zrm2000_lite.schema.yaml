@@ -10,7 +10,7 @@ schema:
     自然码2000 双拼 + 辅助码（自动字词句）
     官方码表 + 现代新词 + 词频权重
     精简版：已去掉词频 < 1000 的多字词（单字全保留）
-    标点优先：, . 是标点；编码只用 a-z
+    双层提示行；, . 切候选，[ ] 切码
 
 switches:
   - name: ascii_mode
@@ -57,11 +57,11 @@ engine:
     - table_translator@custom_phrase
     - table_translator
     - lua_translator@append_single
+    - lua_translator@sanzi_translator
     - lua_translator@panacea_translator
   filters:
     - lua_filter@shape_filter
     - lua_filter@code_hint
-    - lua_filter@word_shape
     - lua_filter@settings_filter
     - lua_filter@single_priority
     - lua_filter@one_code
@@ -70,6 +70,7 @@ engine:
     - lua_filter@mode_display
     - lua_filter@quick_hint
     - lua_filter@blacklist
+    - lua_filter@no_initials
     - simplifier
     - uniquifier
 
@@ -77,7 +78,7 @@ speller:
   alphabet: "abcdefghijklmnopqrstuvwxyz/"
   initials: "abcdefghijklmnopqrstuvwxyz"
   delimiter: " '"
-  max_code_length: 10
+  max_code_length: 40
 
 translator:
   dictionary: zrm2000_lite
@@ -89,7 +90,7 @@ translator:
   enable_user_dict: true
   user_dict: zrm2000_lite.userdb
   db_class: userdb
-  max_phrase_length: 10
+  max_phrase_length: 20
   initial_quality: 1.0
   spelling_hints: 0
   preedit_format:
@@ -152,12 +153,14 @@ punctuator:
 
 key_binder:
   bindings:
-    - { when: composing, accept: comma, send: Left }
-    - { when: composing, accept: period, send: Right }
     - { when: has_menu, accept: semicolon, send: 2 }
     - { when: has_menu, accept: apostrophe, send: 3 }
     - { when: has_menu, accept: bracketleft, send: Page_Up }
     - { when: has_menu, accept: bracketright, send: Page_Down }
+    - { when: composing, accept: comma, send: Left }
+    - { when: composing, accept: period, send: Right }
+    - { when: has_menu, accept: minus, send: Page_Up }
+    - { when: has_menu, accept: equal, send: Page_Down }
     - { when: always, accept: "Control+Shift+3", toggle: ascii_punct }
     - { when: always, accept: "Control+Shift+numbersign", toggle: ascii_punct }
     - { when: always, accept: "Control+period", toggle: ascii_punct }

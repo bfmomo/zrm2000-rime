@@ -19,12 +19,13 @@ patch:
     comment_font_face: "Microsoft YaHei UI Light"
     comment_font_point: 10
     candidate_abbreviate_length: 30
+    label_format: "%s"
     color_scheme: zrm2000
     # Weasel 只认 style/layout/* 下的这些键（以前直接写在 style: 下，全部被忽略）
     layout:
       spacing: 8
       candidate_spacing: 12
-      hilite_spacing: 6
+      hilite_spacing: 3
       hilite_padding: 2
       margin_x: 12
       margin_y: 8
@@ -50,5 +51,6 @@ patch:
       label_color: 0xFF333333
       hilited_candidate_text_color: 0xFFFFFFFF
       hilited_candidate_back_color: 0xFF2F5D3A
-      hilited_candidate_label_color: 0xFFFFFFFF
+      hilited_candidate_label_color: 0xFFA8C8F0
+      hilited_label_color: 0xFFA8C8F0
       hilited_comment_text_color: 0xFFA8C8F0

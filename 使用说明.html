@@ -256,30 +256,39 @@ a{color:#1467c6}
 </div>
 
 <div class="sec">
-<h2>三、编码规则</h2>
-<ol>
-<li><b>单字</b>：双拼 2 键 + 形码 2 键 = 4 键（形码可只打 1 键）。</li>
-<li><b>双字词</b>：每字双拼 2 键 = 4 键。如 流放 = lq + fh = <code>lqfh</code>。</li>
-<li><b>三字词</b>：每字双拼 2 键 = 6 键；或首字母缩写。</li>
-<li><b>四字以上</b>：首字母缩写。如 党和国家领导人 = <code>dhgr</code>。</li>
-<li><b>逐字造词</b>：打整码后翻页出单字，逐字选，自动记忆成词。</li>
-</ol>
-<h3>首末形码（双字词 6 码）</h3>
-<p>双字词全码 = <b>词码(4) + 首字主形 + 末字主形 = 6 码</b>。例：效果 = <code>xcgo</code>（词码）+ <code>w</code>（效的主形）+ <code>a</code>（果的主形）= <code>xcgowa</code>。</p>
-<p><b>形码可以只输一部分就调序，不必输全：</b></p>
+<h2>三、编码规则（按码长分层，词语不带形码）</h2>
+<table>
+<tr><th>码长</th><th>可以表示</th></tr>
+<tr><td>1 码</td><td>单字简码</td></tr>
+<tr><td>2 码</td><td>单字；双声母词</td></tr>
+<tr><td>3 码</td><td>单字（双拼 + 1 形）；三字（三个声母）。不再有二字三码</td></tr>
+<tr><td>4 码</td><td>单字（双拼 + 2 形）；双字（全双拼）；四字（全声母）；多字（前三声母 + 末声母）</td></tr>
+<tr><td>6 码</td><td>三字（全双拼）</td></tr>
+<tr><td>7 码</td><td>四字：前三字全双拼 + 末字声母</td></tr>
+<tr><td>8 码</td><td>四字：全双拼</td></tr>
+<tr><td>9 / 10 码 …</td><td>五字及以上：2n−1（末字声母）/ 2n（全双拼），以此类推</td></tr>
+</table>
+<p><b>形码只属于单字（用于重码选字）：双拼 + 1 形 = 3 码；双拼 + 2 形 = 4 码。词语一律不带形码。</b> 例：机械 = <code>jixx</code>（4 码双拼）→ 只认 <code>jixx</code>，<code>jixxmm</code> 不再命中「机械」；市场经济 = <code>uijj</code>（全声母）/ <code>uiihjyj</code>（7 码）/ <code>uiihjyji</code>（8 码全双拼），<code>uijjdd</code> 不再当词。</p>
+<h3>双层提示行（原自然码式）</h3>
 <ul>
-<li>打 <b>4 码</b>（<code>xcgo</code>）→ 每个候选后面显示还差的 2 个形码（效果<code>wa</code>、小国<code>ak</code>、小郭<code>ae</code>…）。</li>
-<li>再打 <b>1 个形码</b>（<code>xcgow</code>）→ 匹配的词（效果）自动排到最前，注释显示剩下那 1 个形码 <code>a</code>。</li>
-<li>打全 <b>6 码</b>（<code>xcgowa</code>）→ 精确命中。</li>
+<li><b>上行（候选预览行）</b>：当前高亮候选 + <code>_</code> 光标，楷体大字。例如 <code>字简 机械_</code>。</li>
+<li><b>下行</b>：<code>当前编码│1 候选 2 候选 …</code>，编码与编号、候选同一行。</li>
+<li><b>空格 / 数字</b>：选中的候选<b>立刻上屏</b>；第 1 候选按空格直接上屏，<code>;</code> 第 2 候选、<code>'</code> 第 3 候选也直接上屏。</li>
+<li><b><code>,</code> / <code>.</code> 候选缓冲切字</b>：在候选列表里上一个 / 下一个移动高亮（原自然码的 ←→）；移好后再空格或数字选它。</li>
+<li><b><code>[</code> 向左切码</b>：编码内光标左移一码，候选改为该前缀的候选（原自然码的 ←）。</li>
+<li>翻页：<code>-</code> 上一页、<code>]</code> / <code>=</code> 下一页（PageUp / PageDown 也可以）。</li>
+<li>正在切码（光标在编码中间）时，上行临时用 Rime 原生 preedit 显示（如 <code>jix x</code>）。</li>
+<li><b>6码造词</b>：<code>cvuuqi</code> → 3 崔（选崔后上行变 <code>崔uuqi</code>，不再吃掉第二个 u）→ 继续选 淑、其 → <code>崔淑其</code> 上屏。三字自造词自动生成三声母简码（<code>cuq</code> → 崔淑其，不加注释）。</li>
+<li><b>&gt;4 码一律纯双拼</b>：5 码起只保留按双拼切出的字词（2×字数，或 4字以上 2n−1 长码）；单声母字词、形码单字都不再出现；单字不再带形码提示。若过滤后没有候选，就按首音节双拼给出单字切字候选（不再显示「无候选」）。</li>
 </ul>
 </div>
-
 <div class="sec">
 <h2>四、常用操作</h2>
 <table>
 <tr><th>功能</th><th>按键</th><th>功能</th><th>按键</th></tr>
-<tr><td>选第 1 候选（上屏）</td><td><span class="kbd">空格</span></td><td>选第 2 / 3 候选</td><td><span class="kbd">;</span> / <span class="kbd">'</span></td></tr>
-<tr><td>编码内光标左 / 右移</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>翻页</td><td><span class="kbd">[</span> / <span class="kbd">]</span></td></tr>
+<tr><td>选第 1 候选（直接上屏）</td><td><span class="kbd">空格</span></td><td>选第 2 / 第 3 候选（直接上屏）</td><td><span class="kbd">;</span> / <span class="kbd">'</span></td></tr>
+<tr><td>候选缓冲切字：上一 / 下一候选</td><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>向左切码（编码内光标左移一码）</td><td><span class="kbd">[</span></td></tr>
+<tr><td>翻页</td><td><span class="kbd">-</span>（上）/ <span class="kbd">]</span>、<span class="kbd">=</span>（下）</td><td>候选切字上屏</td><td>空格 / 数字</td></tr>
 <tr><td>设置菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F3</span></td><td>切形（第二辅形选字）</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F11</span>（或 Alt+\）</td></tr>
 <tr><td>方案与开关菜单</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F4</span></td><td>删词</td><td><span class="kbd">Shift</span>+<span class="kbd">Delete</span> → 回车删首词 / 1-9 删序号</td></tr>
 <tr><td>中英临时切换</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">F9</span>/<span class="kbd">F10</span></td><td>中英标点</td><td><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">3</span></td></tr>

@@ -1,7 +1,10 @@
--- 词语形码：按「音节码 + 首尾主形」显示/定位。
--- 二字词 4 音节 + 2 形；三字词 6 音节 + 2 形。
--- 打满形码且命中字典词时，精确匹配排最前、自造词沉底；
--- 若没有精确匹配（含造词场景），自造词保持原位，不会被藏到末尾。
+-- 词语形码：按「码长分层」显示/定位（2026-12-18）。
+--   两字词：4 码全双拼 + 首末主形（5 码只取首形，6 码取首末形）。
+--   四字词：4 码全声母 + 首末主形（5 码只取首形，6 码取首末形）。
+--   三字词：6 码全双拼，不再叠形码（7/8 码已改归四字全双拼）。
+--   七码以上：全双拼，奇数长度末字为声母；不出形码。
+--   打满形码且命中字典词时，精确匹配排最前、自造词沉底；
+--   若没有精确匹配（含造词场景），自造词保持原位，不会被藏到末尾。
 local shape = require("zrm_shape")
 local char_shape = {}
 -- 按码排序遍历，避免 pairs() 的随机顺序在同一个字有多个形码时选到容错码，
@@ -30,6 +33,13 @@ local function shape2(text)
   return a:sub(1, 1) .. b:sub(1, 1)
 end
 
+-- 只有两字词和四字词的 4 码码位接「首末主形」；三字词不猜形码。
+local function shape_base(text)
+  local cnt = utf8.len(text) or 0
+  if cnt == 2 or cnt == 4 then return 4 end
+  return nil
+end
+
 local function emit(cand, rest)
   local cm = cand.comment or ""
   local newcm = cm
@@ -50,8 +60,7 @@ local function filter(input, env)
   local items = {}
   for cand in input:iter() do
     local text = cand.text or ""
-    local cnt = utf8.len(text) or 0
-    local base = (cnt == 2 and 4) or (cnt == 3 and 6) or nil
+    local base = shape_base(text)
     local sh = base and shape2(text)
     local kind = "rest"
     local rest = nil

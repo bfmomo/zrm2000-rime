@@ -332,7 +332,7 @@ void WeaselPanel::_UpdateHideCandidates() {
 void WeaselPanel::Refresh() {
   if (!m_hWnd || IsLoaderLockHeld())
     return;
-  if (!m_pD2D)
+ if (!m_pD2D)
     m_pD2D = std::make_shared<D2D>(m_style);
   m_pD2D->AttachWindow(m_hWnd);
   if (!m_style.font_face.empty() &&
@@ -687,11 +687,28 @@ bool WeaselPanel::_DrawCandidates() {
   auto padx = DPI_SCALE(m_style.hilite_padding_x);
   auto pady = DPI_SCALE(m_style.hilite_padding_y);
   const auto hilitefunc = [&](int i, uint32_t back_color, uint32_t shadow_color,
-                              uint32_t border_color, uint32_t border = 0) {
+                              uint32_t border_color, uint32_t border = 0,
+                              int left_inset = 0) {
     auto rect = _GetInflatedCandRect(i);
+    rect.left += left_inset;
     const IsToRoundStruct& roundInfo = m_layout->GetRoundInfo(i);
     _HighlightRect(rect, DPI_SCALE(m_style.round_corner), DPI_SCALE(border),
                    back_color, shadow_color, border_color, roundInfo);
+  };
+  // 自然码双层提示行（2026-12-20）：labels[0] 是 "编码│1"，高亮背景只盖候选，不盖编码段
+  const auto zrmCodeWidth = [&](int i) -> int {
+    if (i != 0 || i >= (int)labels.size()) return 0;
+    const std::wstring& ls = labels[i].str;
+    size_t sep = ls.find(L'\u2502');
+    if (sep == std::wstring::npos) return 0;
+    ComPtr<IDWriteTextLayout> tl;
+    HRESULT hr = m_pD2D->m_pWriteFactory->CreateTextLayout(
+        ls.c_str(), (UINT32)(sep + 1), labeltxtFormat.Get(), 1000.f, 100.f,
+        reinterpret_cast<IDWriteTextLayout**>(tl.GetAddressOf()));
+    if (FAILED(hr) || !tl) return 0;
+    DWRITE_TEXT_METRICS tm{};
+    tl->GetMetrics(&tm);
+    return (int)(tm.widthIncludingTrailingWhitespace + 0.5f);
   };
   for (auto i = 0; i < m_candidateCount; i++) {
     if (i == m_hoverIndex)
@@ -700,7 +717,7 @@ bool WeaselPanel::_DrawCandidates() {
     int shadow_color = hilited ? m_style.hilited_candidate_shadow_color
                                : m_style.candidate_shadow_color;
     if (COLORNOTTRANSPARENT(shadow_color))
-      hilitefunc(i, 0, shadow_color, 0);
+      hilitefunc(i, 0, shadow_color, 0, 0, zrmCodeWidth(i));
     drawn = true;
   }
   if (m_hoverIndex >= 0 && m_hoverIndex < m_candidateCount) {
@@ -734,7 +751,7 @@ bool WeaselPanel::_DrawCandidates() {
                              : m_style.candidate_back_color;
     int border_color = hilited ? m_style.hilited_candidate_border_color
                                : m_style.candidate_border_color;
-    hilitefunc(i, back_color, 0, border_color, m_style.border);
+    hilitefunc(i, back_color, 0, border_color, m_style.border, zrmCodeWidth(i));
     if (i >= 0 && i < (int)labels.size()) {
       auto rc = m_layout->GetCandidateLabelRect(i);
       auto label = FormatCandidateLabel(labels[i].str,
@@ -743,7 +760,40 @@ bool WeaselPanel::_DrawCandidates() {
           !label.empty() && labeltxtFormat.Get()) {
         if (m_istorepos)
           rc.OffsetRect(0, m_offsetys[i]);
-        _TextOut(rc, label, label.length(), label_text_color, labeltxtFormat);
+        size_t zsep = label.find(L'\u2502');
+        if (zsep != std::wstring::npos) {
+          // 编码段用 text_color 画（无高亮背景），序号+其余仍用 label 色
+          std::wstring zcode = label.substr(0, zsep);
+          std::wstring zrest = label.substr(zsep + 1);
+          _TextOut(rc, zcode, zcode.length(), m_style.text_color, labeltxtFormat);
+          {
+            // 行高竖线代替文字 "│" 分隔符
+            ComPtr<IDWriteTextLayout> ztl;
+            HRESULT zhr = m_pD2D->m_pWriteFactory->CreateTextLayout(
+                zcode.c_str(), (UINT32)zcode.size(), labeltxtFormat.Get(),
+                1000.f, 100.f,
+                reinterpret_cast<IDWriteTextLayout**>(ztl.GetAddressOf()));
+            float zx = (float)(rc.left + zrmCodeWidth(i)) - 3.0f;
+            if (SUCCEEDED(zhr) && ztl) {
+              DWRITE_TEXT_METRICS ztm{};
+              ztl->GetMetrics(&ztm);
+              zx = (float)rc.left + ztm.widthIncludingTrailingWhitespace + 5.0f;
+            }
+            m_pD2D->SetBrushColor(m_style.text_color);
+            if (m_pD2D->dc && m_pD2D->m_pBrush) {
+              m_pD2D->dc->FillRectangle(
+                  D2D1::RectF(zx, (float)rc.top + 1.0f, zx + 1.5f,
+                              (float)rc.bottom - 1.0f),
+                  m_pD2D->m_pBrush.Get());
+            }
+          }
+          CRect rcRest = rc;
+          rcRest.left += zrmCodeWidth(i);
+          if (!zrest.empty())
+            _TextOut(rcRest, zrest, zrest.length(), label_text_color, labeltxtFormat);
+        } else {
+          _TextOut(rc, label, label.length(), label_text_color, labeltxtFormat);
+        }
       }
     }
     drawText(i, candidates, candidate_text_color, txtFormat,
