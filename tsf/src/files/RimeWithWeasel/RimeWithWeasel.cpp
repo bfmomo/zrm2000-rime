@@ -82,8 +82,14 @@ static void _ZrmDeleteCandidate(RimeSessionId session_id, size_t idx) {
   // 删词只走 zrm_blacklist（按 输入码+文字 屏蔽）；重新造词 commit 同文本时
   // _ZrmBlacklistRestore 会删掉黑名单行，词条原样回来。
   zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
-  if (ok)
+  if (ok) {
     _ZrmAppendBlacklist(code, text);
+    // 黑名单写入后要立即刷新当前未确认菜单：Rime 的 set_option 会触发
+    // Engine::OnOptionUpdate → RefreshNonConfirmedComposition → 重跑过滤器，
+    // zrm_blacklist.lua 才能看到新行并去掉刚删的候选（原逻辑只写文件，菜单还是旧的）。
+    Bool old_refresh = rime_api->get_option(session_id, "_zrm_blacklist_refresh");
+    rime_api->set_option(session_id, "_zrm_blacklist_refresh", !old_refresh);
+  }
 }
 
 // 自然码2000：新提交的文本里含屏蔽表里的词，就把该词从屏蔽表移除（误删恢复）
@@ -401,8 +407,14 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
         return TRUE;
       }
     }
-    if (!(keyEvent.mask & ibus::Modifier::RELEASE_MASK))
-      s_zrm_del_mode.erase(ipc_id);  // 其它键（按下）退出删词模式；抬键不掉模式
+    if (keyEvent.mask & ibus::Modifier::RELEASE_MASK) {
+      // 删词模式中抬键也必须吃掉：Shift 按下先被 Rime 记为“单击待定”，
+      // 中间 Delete 被本拦截吃掉；若 Shift 释放再漏进 ascii_composer，
+      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就从“张五六”变成“张”。
+      _Respond(ipc_id, eat);
+      return TRUE;
+    }
+    s_zrm_del_mode.erase(ipc_id);  // 其它键（按下）退出删词模式
   }
   // TSF 送来的 Delete 往往不带 SHIFT 位（GetKeyboardState 快照问题），改用物理键状态判断
   bool zrm_shift_down =

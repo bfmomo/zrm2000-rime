@@ -1,3 +1,11 @@
+## 未发布（2026-12-23）— 修 Shift+Delete 删词模式
+
+- 现象：`vhwulq` 出 `1 张五六` 后按 Shift+Delete，出现“删词”提示但候选从 `张五六` 变成 `张 长 涨…`；回车只写 `vhwulq<TAB>张`，删不掉；再输入出现 `vhwulqvhwulq`。
+- 根因：进入删词模式后，Shift/Delete 的**抬起**事件漏进 `rime_api->process_key`；本机 librime 的 `ascii_composer` 自定义了“Shift 释放单独切模式”逻辑（Shift 按下已登记，中间 Delete 被 WeaselServer 拦截），误判 Shift 单击，切了模式/重算候选。另外黑名单写入后当前菜单缓存不会自动重跑 filter。
+- 修（`RimeWithWeasel/RimeWithWeasel.cpp`，commit `7d84d9f`）：① 删词模式内所有 RELEASE_MASK 事件用 `_Respond` 吃掉后 `return TRUE`（不再漏给 ascii_composer）；② `_ZrmDeleteCandidate` 写黑名单后 toggle 会话选项 `_zrm_blacklist_refresh`，触发 `Engine::OnOptionUpdate → RefreshNonConfirmedComposition`，立即重跑 `zrm_blacklist.lua`。
+- 重建 `WeaselServer.exe`：1,394,688 B，FileVersion 0.18.0.0，ZRM_VERSION 1.5.0，sha256 `9dbcea790555e7cc133f10868ef0ab3711f2c51aa73d5402607fa908905ce177`（dist `tsf/WeaselServer.exe`、stage2 已同步；安装包三件尚未重打/推送）。
+- 实机验证：`vhwulq` → Shift+Delete 仍显示 `1 张五六`+提示；回车后 zrm_keys `PICK,-2,0 / DEL,张五六,ok=1`，黑名单追加 `vhwulq<TAB>张五六`，界面立即只剩 `1张 2长…`；Esc/重输入已无张五六。`cuq` 按 2 删第 2 候选：`PICK,1,1 / DEL,崔淑奇,ok=1`，变 `1 猝`。Esc 取消不写黑名单。测试辅助的 `cuq→崔淑奇` 黑名单行已删除还原；`vhwulq→张五六` 保留（用户要删的词）。
+
 ## 1.5.0（2026-12-22）— 适配小狼毫 Weasel 0.18.0 / 造词形码残留修复 / 安装器清 0.17.4
 
 - 上游：`rime/weasel` 0.18.0（tag `4a21139`，之后 master 至 `e019e31`）。`zrm2000` 定制分支 6 个提交 rebase 到新基线，`git range-diff` 全部 `=`，无冲突。

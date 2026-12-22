@@ -1,5 +1,74 @@
+diff --git a/.gitattributes b/.gitattributes
+new file mode 100644
+index 0000000..2578d67
+--- /dev/null
++++ b/.gitattributes
+@@ -0,0 +1,3 @@
++# 本仓库上游混用 LF/CRLF，且资源文件 .rc 为 UTF-16 + BOM（git 视为二进制）。
++# 声明资源文件不做文本合并，避免上游升级时产生无法自动解决的“整文件冲突”。
++*.rc	-text -diff
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+new file mode 100755
+index 0000000..d7c89b5
+--- /dev/null
++++ b/.githooks/pre-commit
+@@ -0,0 +1,33 @@
++#!/bin/sh
++# 阻止“整文件换行转换”混进提交。
++# 背景：本仓库上游混用 LF/CRLF，编辑器保存时会把整文件改成 CRLF，diff 不可读。
++# 规则：暂存内容与“忽略行尾差异”的统计相比，任一文件的行数变化不得超过 1 行。
++#      （放宽 1 行是为了容纳“文件末尾补/去换行”这类真实改动。）
++raw="$TMPDIR/zrm_hook_raw.$$"
++clean="$TMPDIR/zrm_hook_clean.$$"
++git diff --cached --numstat > "$raw" 2>/dev/null || exit 0
++git diff --cached --ignore-cr-at-eol --numstat > "$clean" 2>/dev/null || exit 0
++msg=$(awk '
++  NR == FNR { ra[$3] = $1; rd[$3] = $2; next }
++  { ca[$3] = $1; cd[$3] = $2 }
++  END {
++    for (f in ra) {
++      if (ra[f] == "-") continue
++      da = ra[f] - ca[f]; dd = rd[f] - cd[f]
++      if (da < 0) da = -da
++      if (dd < 0) dd = -dd
++      if (da > 1 || dd > 1) {
++        printf "  %s (+%s/-%s，去噪后 +%s/-%s)\n", f, ra[f], rd[f], ca[f], cd[f]
++        bad = 1
++      }
++    }
++    exit bad
++  }' "$raw" "$clean")
++status=$?
++rm -f "$raw" "$clean"
++if [ $status -ne 0 ]; then
++  echo "pre-commit: 提交里混入了整文件换行转换，请按 HEAD 的行尾重写后重新 git add：" >&2
++  printf '%s\n' "$msg" >&2
++  exit 1
++fi
++exit 0
+diff --git a/.gitignore b/.gitignore
+index 5e7aef3..c1567b9 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -56,4 +56,13 @@ arm64x_wrapper/*.o
+ arm64x_wrapper/*.dll
+ arm64x_wrapper/*.ime
+ arm64x_wrapper/*.lib
+-arm64x_wrapper/*.exp
+\ No newline at end of file
++arm64x_wrapper/*.exp
++
++# 本地编译产物（lib64 下的静态库由 xmake/msbuild 生成，不入库）
++/lib64/WeaselIPC.lib
++/lib64/WeaselUI.lib
++/lib64/weasel.lib
++/lib64/libboost_*.lib
++
++# DSH / memsearch 运行期产物
++/.memsearch/
+\ No newline at end of file
 diff --git a/RimeWithWeasel/RimeWithWeasel.cpp b/RimeWithWeasel/RimeWithWeasel.cpp
-index 4a104ab..a28ba07 100644
+index 4a104ab..966e786 100644
 --- a/RimeWithWeasel/RimeWithWeasel.cpp
 +++ b/RimeWithWeasel/RimeWithWeasel.cpp
 @@ -6,6 +6,7 @@
@@ -29,7 +98,7 @@ index 4a104ab..a28ba07 100644
  WeaselSessionId _GenerateNewWeaselSessionId(SessionStatusMap sm, DWORD pid) {
    if (sm.empty())
      return (WeaselSessionId)(pid + 1);
-@@ -27,6 +39,86 @@ int expand_ibus_modifier(int m) {
+@@ -27,6 +39,92 @@ int expand_ibus_modifier(int m) {
    return (m & 0xff) | ((m & 0xff00) << 16);
  }
  
@@ -76,8 +145,14 @@ index 4a104ab..a28ba07 100644
 +  // 删词只走 zrm_blacklist（按 输入码+文字 屏蔽）；重新造词 commit 同文本时
 +  // _ZrmBlacklistRestore 会删掉黑名单行，词条原样回来。
 +  zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
-+  if (ok)
++  if (ok) {
 +    _ZrmAppendBlacklist(code, text);
++    // 黑名单写入后要立即刷新当前未确认菜单：Rime 的 set_option 会触发
++    // Engine::OnOptionUpdate → RefreshNonConfirmedComposition → 重跑过滤器，
++    // zrm_blacklist.lua 才能看到新行并去掉刚删的候选（原逻辑只写文件，菜单还是旧的）。
++    Bool old_refresh = rime_api->get_option(session_id, "_zrm_blacklist_refresh");
++    rime_api->set_option(session_id, "_zrm_blacklist_refresh", !old_refresh);
++  }
 +}
 +
 +// 自然码2000：新提交的文本里含屏蔽表里的词，就把该词从屏蔽表移除（误删恢复）
@@ -116,7 +191,7 @@ index 4a104ab..a28ba07 100644
  RimeWithWeaselHandler::RimeWithWeaselHandler(UI* ui)
      : m_ui(ui),
        m_active_session(0),
-@@ -271,6 +363,69 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
+@@ -271,6 +369,75 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
    if (m_disabled)
      return FALSE;
    RimeSessionId session_id = to_session_id(ipc_id);
@@ -158,8 +233,14 @@ index 4a104ab..a28ba07 100644
 +        return TRUE;
 +      }
 +    }
-+    if (!(keyEvent.mask & ibus::Modifier::RELEASE_MASK))
-+      s_zrm_del_mode.erase(ipc_id);  // 其它键（按下）退出删词模式；抬键不掉模式
++    if (keyEvent.mask & ibus::Modifier::RELEASE_MASK) {
++      // 删词模式中抬键也必须吃掉：Shift 按下先被 Rime 记为“单击待定”，
++      // 中间 Delete 被本拦截吃掉；若 Shift 释放再漏进 ascii_composer，
++      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就从“张五六”变成“张”。
++      _Respond(ipc_id, eat);
++      return TRUE;
++    }
++    s_zrm_del_mode.erase(ipc_id);  // 其它键（按下）退出删词模式
 +  }
 +  // TSF 送来的 Delete 往往不带 SHIFT 位（GetKeyboardState 快照问题），改用物理键状态判断
 +  bool zrm_shift_down =
@@ -186,7 +267,7 @@ index 4a104ab..a28ba07 100644
    Bool handled = rime_api->process_key(session_id, keyEvent.keycode,
                                         expand_ibus_modifier(keyEvent.mask));
    // vim_mode when keydown only
-@@ -537,6 +692,22 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
+@@ -537,6 +704,22 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
  
    _GetStatus(weasel_status, ipc_id, weasel_context);
  
@@ -209,7 +290,7 @@ index 4a104ab..a28ba07 100644
    SessionStatus& session_status = get_session_status(ipc_id);
    if (rime_api->get_option(session_id, "inline_preedit"))
      session_status.style.client_caps |= INLINE_PREEDIT_CAPABLE;
-@@ -758,6 +929,8 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
+@@ -758,6 +941,8 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
      actions.push_back("commit");
      std::wstring commit_text_w = escape_string(u8tow(commit.text));
      body.append(L"commit=").append(commit_text_w).append(L"\n");
@@ -218,7 +299,7 @@ index 4a104ab..a28ba07 100644
      rime_api->free_commit(&commit);
    }
  
-@@ -890,6 +1063,22 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
+@@ -890,6 +1075,22 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
            break;
          }
        }
@@ -270,15 +351,8 @@ index 9520806..00f8323 100644
  #include <ShellScalingApi.h>
  #include <WinUser.h>
 diff --git a/WeaselServer/WeaselServer.rc b/WeaselServer/WeaselServer.rc
-index 53fcadd45ddf3bd25a067c053c65aefe67d366fe..ca6aa09e2736e65cf8fbae3c09eae20819491e46 100644
-GIT binary patch
-delta 36
-kcmbQRiSg4q#tls>lMnb?ZFW<Y5Ct=otm7aIm%uaZ03KitxBvhE
-
-delta 134
-zcmeygj&Z^!#tls>f=UdBf)@m>=-$<>z@WjP#^5zMQPq>vjlrKGh#{20cQT`S;^sXn
-u5~4tbhk*+Dx~_HMR>)@+Cn~JO;Kq>8P{dHmkjns5s;K0SX67>gGwc8*z9UKi
-
+index 53fcadd..ca6aa09 100644
+Binary files a/WeaselServer/WeaselServer.rc and b/WeaselServer/WeaselServer.rc differ
 diff --git a/WeaselServer/WeaselServerApp.cpp b/WeaselServer/WeaselServerApp.cpp
 index 66136fb..0069d7f 100644
 --- a/WeaselServer/WeaselServerApp.cpp
