@@ -1,20 +1,26 @@
+## 1.5.1（2026-12-23）— 安装器修复 / 版本说明清理
+
+- **修复安装升级时 IPC exception**：安装脚本在重启前不再启动新的 `WeaselServer.exe`。官方/旧版 TSF 仍在内存中，与新服务端的 UIStyle/CandidateInfo 序列化不一致会弹 `boost::archive::archive_exception: input stream error`；TSF DLL 由开机任务替换后，重启时系统 Run 项自动启动新服务即可。
+- `WeaselServer.exe` 重编：1,395,200 B，ZRM_VERSION 1.5.1，sha256 `1d07450de6922126687b1f023d3f0ffa5dbb88ca377a829003f5d934b0a5e65b`；主包/Win7 包/源码 zip 均更新到 1.5.1。
+- 版本说明、更新日志等删除测试用姓名，改用“示例词”等泛称。
+
 ## 1.5.0 重打包（2026-12-23）— 修 Shift+Delete 删词模式 + 全码删全
 
-- 现象：`vhwulq` 出 `1 张五六` 后按 Shift+Delete，出现“删词”提示但候选从 `张五六` 变成 `张 长 涨…`；回车只写 `vhwulq<TAB>张`，删不掉；再输入出现 `vhwulqvhwulq`。
+- 现象：`vhwulq` 出 `1 示例词` 后按 Shift+Delete，出现“删词”提示但候选从 `示例词` 变成 `张 长 涨…`；回车只写 `vhwulq<TAB>张`，删不掉；再输入出现 `vhwulqvhwulq`。
 - 根因：进入删词模式后，Shift/Delete 的**抬起**事件漏进 `rime_api->process_key`；本机 librime 的 `ascii_composer` 自定义了“Shift 释放单独切模式”逻辑（Shift 按下已登记，中间 Delete 被 WeaselServer 拦截），误判 Shift 单击，切了模式/重算候选。另外黑名单写入后当前菜单缓存不会自动重跑 filter。
 - 修（`RimeWithWeasel/RimeWithWeasel.cpp`，commit `7d84d9f`）：① 删词模式内所有 RELEASE_MASK 事件用 `_Respond` 吃掉后 `return TRUE`（不再漏给 ascii_composer）；② `_ZrmDeleteCandidate` 写黑名单后 toggle 会话选项 `_zrm_blacklist_refresh`，触发 `Engine::OnOptionUpdate → RefreshNonConfirmedComposition`，立即重跑 `zrm_blacklist.lua`。
-- **补（23:xx，commit `aaf7257`）：删词要全码删全**。原来只写 `当前码<TAB>词`，删了 `vhwulq→张五六` 后三声母 `vwl`（sanzi）还出张五六。`_ZrmDeleteCandidate` 现在多写一行 `*<TAB>词`（全码屏蔽）；`lua/zrm_blacklist.lua` 的 filter 同时检查精确行和 `*` 行（`cache.set["*\t" . text]`），同一文本不论从双拼全码、三声母 sanzi、pin 或同词其它码出来都屏蔽。旧有精确行语义不变。
+- **补（23:xx，commit `aaf7257`）：删词要全码删全**。原来只写 `当前码<TAB>词`，删了 `vhwulq→示例词` 后三声母 `vwl`（sanzi）还出示例词。`_ZrmDeleteCandidate` 现在多写一行 `*<TAB>词`（全码屏蔽）；`lua/zrm_blacklist.lua` 的 filter 同时检查精确行和 `*` 行（`cache.set["*\t" . text]`），同一文本不论从双拼全码、三声母 sanzi、pin 或同词其它码出来都屏蔽。旧有精确行语义不变。
 - 重建 `WeaselServer.exe`（含以上两修）：**1,395,200 B**，FileVersion 0.18.0.0，ZRM_VERSION 1.5.0，sha256 `630f1a875e81ab1f36e79da33a32786c7d9471079b65e0fc90c1b87c42cdfb0d`（dist `tsf/WeaselServer.exe`、stage2 已同步；随 1.5.0 重打包发布）。`zrm_blacklist.lua` sha256 `2d8dcb0df912e346…`（dist/lua、AppData/lua、stage2/stage7 已同步）。
-- 全码删除实机验证：先恢复张五六可见（从用户黑名单暂删 `vhwulq`/`vwl` 两条 张五六 行）→ `vhwulq` 出 `1张五六` → Shift+Delete→Enter → trace `PICK,-2,0 / DEL,张五六,ok=1`，黑名单变为 `vhwulq<TAB>张五六` + `*<TAB>张五六`（当前实际 27 行，含这两行）；**紧接着打 `vwl` 的候选已是 `1 掌握了 2 只为了`，张五六不见**（`work\ui20261223_006_03_vwl_after_delete.png`），重打 `vhwulq` 也只剩 张/长/涨…（`..._04_vhwulq_retype.png`）。当前服务 PID 16140（00:36:41 起），exe hash 630f1a87…。
-- 实机验证：`vhwulq` → Shift+Delete 仍显示 `1 张五六`+提示；回车后 zrm_keys `PICK,-2,0 / DEL,张五六,ok=1`，黑名单追加 `vhwulq<TAB>张五六`，界面立即只剩 `1张 2长…`；Esc/重输入已无张五六。`cuq` 按 2 删第 2 候选：`PICK,1,1 / DEL,崔淑奇,ok=1`，变 `1 猝`。Esc 取消不写黑名单。测试辅助的 `cuq→崔淑奇` 黑名单行已删除还原；`vhwulq→张五六` 保留（用户要删的词）。
+- 全码删除实机验证：先恢复示例词可见（从用户黑名单暂删 `vhwulq`/`vwl` 两条 示例词 行）→ `vhwulq` 出 `1示例词` → Shift+Delete→Enter → trace `PICK,-2,0 / DEL,示例词,ok=1`，黑名单变为 `vhwulq<TAB>示例词` + `*<TAB>示例词`（当前实际 27 行，含这两行）；**紧接着打 `vwl` 的候选已是 `1 掌握了 2 只为了`，示例词不见**（`work\ui20261223_006_03_vwl_after_delete.png`），重打 `vhwulq` 也只剩 张/长/涨…（`..._04_vhwulq_retype.png`）。当前服务 PID 16140（00:36:41 起），exe hash 630f1a87…。
+- 实机验证：`vhwulq` → Shift+Delete 仍显示 `1 示例词`+提示；回车后 zrm_keys `PICK,-2,0 / DEL,示例词,ok=1`，黑名单追加 `vhwulq<TAB>示例词`，界面立即只剩 `1张 2长…`；Esc/重输入已无示例词。`cuq` 按 2 删第 2 候选：`PICK,1,1 / DEL,示例词,ok=1`，变 `1 猝`。Esc 取消不写黑名单。测试辅助的 `cuq→示例词` 黑名单行已删除还原；`vhwulq→示例词` 保留（用户要删的词）。
 
 ## 1.5.0（2026-12-22）— 适配小狼毫 Weasel 0.18.0 / 造词形码残留修复 / 安装器清 0.17.4
 
 - 上游：`rime/weasel` 0.18.0（tag `4a21139`，之后 master 至 `e019e31`）。`zrm2000` 定制分支 6 个提交 rebase 到新基线，`git range-diff` 全部 `=`，无冲突。
 - 重编 `weaselx64.dll` / `weasel.dll` / `WeaselServer.exe`：FileVersion 0.18.0.0；1,127,424 / 980,992 / 1,394,688 B，sha256 `5324dc02…` / `d2754f5a…` / `b1920788…`（WeaselServer 重编后 ZRM_VERSION 1.5.0）。
-- **修造词补完整形码后残留编码（崔淑奇 cvuuqi）**：复现 `cvuuqi` → `2`（崔，光标自动到 uu 后）→ 打完 `du`（uudu）→ 选 淑。旧版 `zrm_no_initials` 在造词态把 `span==2` 的单字候选一律提到最前；而 `uudu` 的候选表里既有 `span=4` 的 淑(uudu)，也有只挂 `uu` 的 `span=2` 淑。旧逻辑把 span2 的 淑提到最前，选中它只吃掉 `uu`，剩下的 `du` 留在 `qi` 前 → 上行「崔淑都_」、下行 `du‸qi│1 都 2 读 …`，造词卡住。
-  修：提前条件由 `span==2` 改为「完整覆盖当前活动段已敲编码」（活动段长度 alen：`uu`→2、`uud`→3、`uudu`→4）。修后 `cvuuqi2d` → 1 熟 2 淑；`cvuuqi2du` → preedit `崔uudu qi`、1 熟 2 淑；选 2(淑) 后剩下 `qi`；再 `d` → `崔淑qid` 1 奇 → 上屏「崔淑奇」。
-  新增回归（lite+full）：`cvuuqi2du2d1`、`cvuuqi2d2d1` → commit「崔淑奇」；mira **154 PASS / 0 FAIL**。
+- **修造词补完整形码后残留编码（示例词 cvuuqi）**：复现 `cvuuqi` → `2`（崔，光标自动到 uu 后）→ 打完 `du`（uudu）→ 选 淑。旧版 `zrm_no_initials` 在造词态把 `span==2` 的单字候选一律提到最前；而 `uudu` 的候选表里既有 `span=4` 的 淑(uudu)，也有只挂 `uu` 的 `span=2` 淑。旧逻辑把 span2 的 淑提到最前，选中它只吃掉 `uu`，剩下的 `du` 留在 `qi` 前 → 上行「示例词_」、下行 `du‸qi│1 都 2 读 …`，造词卡住。
+  修：提前条件由 `span==2` 改为「完整覆盖当前活动段已敲编码」（活动段长度 alen：`uu`→2、`uud`→3、`uudu`→4）。修后 `cvuuqi2d` → 1 熟 2 淑；`cvuuqi2du` → preedit `崔uudu qi`、1 熟 2 淑；选 2(淑) 后剩下 `qi`；再 `d` → `示例qid` 1 奇 → 上屏「示例词」。
+  新增回归（lite+full）：`cvuuqi2du2d1`、`cvuuqi2d2d1` → commit「示例词」；mira **154 PASS / 0 FAIL**。
 - 安装器 `setup.ps1`（stage/stage2）：升级前检查原小狼毫 0.17.4（注册表卸载项/`WeaselRoot`/`Rime` 安装根下的 `weasel-0.17.*` 目录），官方 0.18.0 静默升级并确认新目录后，清除残留的 `C:\Program Files\Rime\weasel-0.17.4`（含 data）。
 - stage/stage2 删除早已弃用且未在 rime.lua 注册的 `lua/zrm_bufmove.lua`（AppData 里遗留的同名文件也随 lua 目录重建清掉）。stage7 同步 `zrm_no_initials.lua`。
 - `WeaselDeployer.exe` 换成 0.18.0 官方 x64 并重新打 4 处「中→确定」资源补丁（1,200,128 B，sha256 `a9dc2ca4…`）。
@@ -54,10 +60,10 @@
 
 ### 未发布（2026-12-21 09:20）：删词不再调用 rime delete API（它会把 userdb 条目 commits 打成负数）
 
-- 现象：造词张五六 → 删词 → 再造词；vwl 有 张五六，vhwulq 没有。
-- 查：zrm_keys.log `DEL,张五六,ok=1` 正确；blacklist 已无 张五六 行（_ZrmBlacklistRestore 已删）。残留问题在 userdb：librime Memory::OnDeleteEntry 调 `user_dict_->UpdateEntry(entry, -1)` → v.commits<0（看到 c=-17）。再 commit 时 encoder 用 commits=0 更新 dee，不触发 revive（user_dictionary.cc:832-835 要 commits>0 才 `v.commits=-v.commits`）→ 该码下永远回不来。
+- 现象：造词示例词 → 删词 → 再造词；vwl 有 示例词，vhwulq 没有。
+- 查：zrm_keys.log `DEL,示例词,ok=1` 正确；blacklist 已无 示例词 行（_ZrmBlacklistRestore 已删）。残留问题在 userdb：librime Memory::OnDeleteEntry 调 `user_dict_->UpdateEntry(entry, -1)` → v.commits<0（看到 c=-17）。再 commit 时 encoder 用 commits=0 更新 dee，不触发 revive（user_dictionary.cc:832-835 要 commits>0 才 `v.commits=-v.commits`）→ 该码下永远回不来。
 - 改：_ZrmDeleteCandidate 不再调用 rime_api->delete_candidate_on_current_page，只 `zrm_blacklist.txt` 写一行（按 输入码+文字 屏蔽）。重新造词 commit 同文本 → _ZrmBlacklistRestore 删黑名单行 → 原 userdb 词条还在 → 回来。重编 WeaselServer 已重启 (PID 15680, 9:12:52)。
-- 老数据：已存在负 commits 的张五六还需被 revive（+1 update）；本轮未自动清理。
+- 老数据：已存在负 commits 的示例词还需被 revive（+1 update）；本轮未自动清理。
 
 ### 未发布（2026-12-21 09:00）：修 vhwulq 编码多出 w（cand.preedit 只读，赋值无效）
 
@@ -109,7 +115,7 @@
 
 ### 未发布（2026-12-20 22:40）：修删词记错词 + []翻页/, .缓冲字游走
 
-- 修 WeaselServer `_ZrmDeleteCandidate`: 删前先取候选文字+输入 → 再删 → 写黑名单。原来删除后同 index 是下一个候选，黑名单记错词（把 崔/催熟 误删了）。重编 WeaselServer。清理 AppData 里 4 条误写黑名单（cvuuqi催熟/崔, ifyuvi陈与之/衬）。
+- 修 WeaselServer `_ZrmDeleteCandidate`: 删前先取候选文字+输入 → 再删 → 写黑名单。原来删除后同 index 是下一个候选，黑名单记错词（把 崔/催熟 误删了）。重编 WeaselServer。清理 AppData 里 4 条误写黑名单（cvuuqi催熟/崔, ifyuvi示例词/衬）。
 - 新 `zrm_bufmove.lua` (lua_processor@bufmove_processor, 在 key_binder 之前)：造词态按 , 或 . → `reopen_previous_selection` + caret=上一已选字 end → 回到该字码候补（如选崔后 , → preedit `cv uuqi`，候补含崔）并可追加形码。
 - `[` → Page_Up, `]` → Page_Down（翻页选字）；bracketleft 不再 Backspace。
 - mira 156 PASS（删了旧 [ 测试 6 条）。
@@ -145,12 +151,12 @@
 
 - `zrm_sanzi.lua` 的 Candidate comment 从「三声母」改成空（只剩第2候选快选键 `;`，与其它候选一致）。
 - WeaselUI.cpp `ApplyZrmBufferDisplay`：当 `ctx.cinfo.candies` 为空时上行显示 `字简 （无候选）_`（原来只有 `字简 _`）。修掉删词（屏蔽表把唯一候选滤掉）后候选窗空白无状态的问题。重编 TSF，HKCU 覆盖换新文件名 weasel-b8b91face3.dll（旧 weasel.dll 被进程占用），新进程加载新 DLL 实测。
-- 实测截图：`work/ui20261220c_01_cuq.png`（崔淑其 ; 无三声母标注）、`ui20261220c_02_vklmjp_nocand.png`（字简 （无候选）_）。
+- 实测截图：`work/ui20261220c_01_cuq.png`（示例词 ; 无三声母标注）、`ui20261220c_02_vklmjp_nocand.png`（字简 （无候选）_）。
 
 ### 未发布（2026-12-20 19:00）：6 码三字造词修 span + 三字自造词三声母简码
 
 - **造词不再吃码**：`zrm_no_initials` 在 6 码纯字母输入时，把单字候选的 `双拼+形码` span（3/4码）改挂到 `双拼 2 码`（原位置，排名不变）。`cvuuqi` → 崔 #3；选崔后 preedit 是 `崔uuqi`（不再 `崔uqi` 吃掉第二个 u）。4 码输入不动。
-- **三字自造词三声母简码**：新增 `lua/zrm_sanzi.lua`（`lua_translator@sanzi_translator`）。commit_notifier 记录任何 3 个汉字的 commit（如 6码选的 崔淑其 → cuq），存到 user_data_dir/`zrm_sanzi_initials.txt`；打 3 个字母（cuq）时 yield 候选，注释「三声母」。
+- **三字自造词三声母简码**：新增 `lua/zrm_sanzi.lua`（`lua_translator@sanzi_translator`）。commit_notifier 记录任何 3 个汉字的 commit（如 6码选的 示例词 → cuq），存到 user_data_dir/`zrm_sanzi_initials.txt`；打 3 个字母（cuq）时 yield 候选，注释「三声母」。
 - mira：lite 79 + full 77 = **156 PASS / 0 FAIL**。
 
 ### 未发布（2026-12-20 17:20）：按试用反馈——选候选直接上屏 + >4 码过滤单声母词语

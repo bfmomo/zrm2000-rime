@@ -414,7 +414,7 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
     if (keyEvent.mask & ibus::Modifier::RELEASE_MASK) {
       // 删词模式中抬键也必须吃掉：Shift 按下先被 Rime 记为“单击待定”，
       // 中间 Delete 被本拦截吃掉；若 Shift 释放再漏进 ascii_composer，
-      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就从“张五六”变成“张”。
+      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就被错误重算成另一批单字。
       _Respond(ipc_id, eat);
       return TRUE;
     }

@@ -68,7 +68,7 @@ index 5e7aef3..c1567b9 100644
 +/.memsearch/
 \ No newline at end of file
 diff --git a/RimeWithWeasel/RimeWithWeasel.cpp b/RimeWithWeasel/RimeWithWeasel.cpp
-index 4a104ab..fcb9ac1 100644
+index 4a104ab..163cd4e 100644
 --- a/RimeWithWeasel/RimeWithWeasel.cpp
 +++ b/RimeWithWeasel/RimeWithWeasel.cpp
 @@ -6,6 +6,7 @@
@@ -240,7 +240,7 @@ index 4a104ab..fcb9ac1 100644
 +    if (keyEvent.mask & ibus::Modifier::RELEASE_MASK) {
 +      // 删词模式中抬键也必须吃掉：Shift 按下先被 Rime 记为“单击待定”，
 +      // 中间 Delete 被本拦截吃掉；若 Shift 释放再漏进 ascii_composer，
-+      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就从“张五六”变成“张”。
++      // 会被当成单独敲 Shift 而切模式/重算候选，删词候选就被错误重算成另一批单字。
 +      _Respond(ipc_id, eat);
 +      return TRUE;
 +    }
@@ -414,7 +414,7 @@ index 66136fb..0069d7f 100644
    m_server.AddMenuHandler(ID_WEASELTRAY_USERCONFIG,
                            std::bind(explore, WeaselUserDataPath()));
 diff --git a/WeaselServer/WeaselServerApp.h b/WeaselServer/WeaselServerApp.h
-index fb13b39..e58b134 100644
+index fb13b39..2c5531d 100644
 --- a/WeaselServer/WeaselServerApp.h
 +++ b/WeaselServer/WeaselServerApp.h
 @@ -9,18 +9,31 @@
@@ -438,7 +438,7 @@ index fb13b39..e58b134 100644
  namespace fs = std::filesystem;
  
 +// 自然码2000 定制：移除 WinSparkle 自动更新，手动"检查更新"改为比对永硕空间版本标识。
-+#define ZRM_VERSION L"1.5.0"
++#define ZRM_VERSION L"1.5.1"
 +
  class WeaselServerApp {
   public:
