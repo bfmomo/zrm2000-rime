@@ -37,7 +37,10 @@ local function filter(input, env)
   end
   local code = ctx.input or ""
   for cand in input:iter() do
-    if not cache.set[code .. "\t" .. (cand.text or "")] then
+    local text = cand.text or ""
+    -- 精确行只屏蔽“该码下的该词”；* 行是删词时写的“全码屏蔽”：同一个词
+    -- 不管从双拼全码、三声母 sanzi 还是别码出来都过滤（删一个词删全）。
+    if not cache.set[code .. "\t" .. text] and not cache.set["*\t" .. text] then
       yield(cand)
     end
   end

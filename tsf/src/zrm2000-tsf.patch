@@ -68,7 +68,7 @@ index 5e7aef3..c1567b9 100644
 +/.memsearch/
 \ No newline at end of file
 diff --git a/RimeWithWeasel/RimeWithWeasel.cpp b/RimeWithWeasel/RimeWithWeasel.cpp
-index 4a104ab..966e786 100644
+index 4a104ab..fcb9ac1 100644
 --- a/RimeWithWeasel/RimeWithWeasel.cpp
 +++ b/RimeWithWeasel/RimeWithWeasel.cpp
 @@ -6,6 +6,7 @@
@@ -98,7 +98,7 @@ index 4a104ab..966e786 100644
  WeaselSessionId _GenerateNewWeaselSessionId(SessionStatusMap sm, DWORD pid) {
    if (sm.empty())
      return (WeaselSessionId)(pid + 1);
-@@ -27,6 +39,92 @@ int expand_ibus_modifier(int m) {
+@@ -27,6 +39,96 @@ int expand_ibus_modifier(int m) {
    return (m & 0xff) | ((m & 0xff00) << 16);
  }
  
@@ -147,6 +147,10 @@ index 4a104ab..966e786 100644
 +  zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
 +  if (ok) {
 +    _ZrmAppendBlacklist(code, text);
++    // 删词是按“词”删，不是只删当前这一个编码：另写一行 `*<TAB>词`，
++    // zrm_blacklist.lua 见到星号行就屏蔽该文本的所有编码（双拼全码、三声母
++    // sanzi、pin、其他同词条目），避免删了 vhwulq 还从 vwl 出来。
++    _ZrmAppendBlacklist("*", text);
 +    // 黑名单写入后要立即刷新当前未确认菜单：Rime 的 set_option 会触发
 +    // Engine::OnOptionUpdate → RefreshNonConfirmedComposition → 重跑过滤器，
 +    // zrm_blacklist.lua 才能看到新行并去掉刚删的候选（原逻辑只写文件，菜单还是旧的）。
@@ -191,7 +195,7 @@ index 4a104ab..966e786 100644
  RimeWithWeaselHandler::RimeWithWeaselHandler(UI* ui)
      : m_ui(ui),
        m_active_session(0),
-@@ -271,6 +369,75 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
+@@ -271,6 +373,75 @@ BOOL RimeWithWeaselHandler::ProcessKeyEvent(KeyEvent keyEvent,
    if (m_disabled)
      return FALSE;
    RimeSessionId session_id = to_session_id(ipc_id);
@@ -267,7 +271,7 @@ index 4a104ab..966e786 100644
    Bool handled = rime_api->process_key(session_id, keyEvent.keycode,
                                         expand_ibus_modifier(keyEvent.mask));
    // vim_mode when keydown only
-@@ -537,6 +704,22 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
+@@ -537,6 +708,22 @@ void RimeWithWeaselHandler::_UpdateUI(WeaselSessionId ipc_id) {
  
    _GetStatus(weasel_status, ipc_id, weasel_context);
  
@@ -290,7 +294,7 @@ index 4a104ab..966e786 100644
    SessionStatus& session_status = get_session_status(ipc_id);
    if (rime_api->get_option(session_id, "inline_preedit"))
      session_status.style.client_caps |= INLINE_PREEDIT_CAPABLE;
-@@ -758,6 +941,8 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
+@@ -758,6 +945,8 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
      actions.push_back("commit");
      std::wstring commit_text_w = escape_string(u8tow(commit.text));
      body.append(L"commit=").append(commit_text_w).append(L"\n");
@@ -299,7 +303,7 @@ index 4a104ab..966e786 100644
      rime_api->free_commit(&commit);
    }
  
-@@ -890,6 +1075,22 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
+@@ -890,6 +1079,22 @@ bool RimeWithWeaselHandler::_Respond(WeaselSessionId ipc_id, EatLine eat) {
            break;
          }
        }

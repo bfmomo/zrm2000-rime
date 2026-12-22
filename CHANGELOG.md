@@ -3,7 +3,9 @@
 - 现象：`vhwulq` 出 `1 张五六` 后按 Shift+Delete，出现“删词”提示但候选从 `张五六` 变成 `张 长 涨…`；回车只写 `vhwulq<TAB>张`，删不掉；再输入出现 `vhwulqvhwulq`。
 - 根因：进入删词模式后，Shift/Delete 的**抬起**事件漏进 `rime_api->process_key`；本机 librime 的 `ascii_composer` 自定义了“Shift 释放单独切模式”逻辑（Shift 按下已登记，中间 Delete 被 WeaselServer 拦截），误判 Shift 单击，切了模式/重算候选。另外黑名单写入后当前菜单缓存不会自动重跑 filter。
 - 修（`RimeWithWeasel/RimeWithWeasel.cpp`，commit `7d84d9f`）：① 删词模式内所有 RELEASE_MASK 事件用 `_Respond` 吃掉后 `return TRUE`（不再漏给 ascii_composer）；② `_ZrmDeleteCandidate` 写黑名单后 toggle 会话选项 `_zrm_blacklist_refresh`，触发 `Engine::OnOptionUpdate → RefreshNonConfirmedComposition`，立即重跑 `zrm_blacklist.lua`。
-- 重建 `WeaselServer.exe`：1,394,688 B，FileVersion 0.18.0.0，ZRM_VERSION 1.5.0，sha256 `9dbcea790555e7cc133f10868ef0ab3711f2c51aa73d5402607fa908905ce177`（dist `tsf/WeaselServer.exe`、stage2 已同步；安装包三件尚未重打/推送）。
+- **补（23:xx，commit `aaf7257`）：删词要全码删全**。原来只写 `当前码<TAB>词`，删了 `vhwulq→张五六` 后三声母 `vwl`（sanzi）还出张五六。`_ZrmDeleteCandidate` 现在多写一行 `*<TAB>词`（全码屏蔽）；`lua/zrm_blacklist.lua` 的 filter 同时检查精确行和 `*` 行（`cache.set["*\t" . text]`），同一文本不论从双拼全码、三声母 sanzi、pin 或同词其它码出来都屏蔽。旧有精确行语义不变。
+- 重建 `WeaselServer.exe`（含以上两修）：**1,395,200 B**，FileVersion 0.18.0.0，ZRM_VERSION 1.5.0，sha256 `630f1a875e81ab1f36e79da33a32786c7d9471079b65e0fc90c1b87c42cdfb0d`（dist `tsf/WeaselServer.exe`、stage2 已同步；安装包三件尚未重打/推送）。`zrm_blacklist.lua` sha256 `2d8dcb0df912e346…`（dist/lua、AppData/lua、stage2/stage7 已同步）。
+- 全码删除实机验证：先恢复张五六可见（从用户黑名单暂删 `vhwulq`/`vwl` 两条 张五六 行）→ `vhwulq` 出 `1张五六` → Shift+Delete→Enter → trace `PICK,-2,0 / DEL,张五六,ok=1`，黑名单变为 `vhwulq<TAB>张五六` + `*<TAB>张五六`（当前实际 27 行，含这两行）；**紧接着打 `vwl` 的候选已是 `1 掌握了 2 只为了`，张五六不见**（`work\ui20261223_006_03_vwl_after_delete.png`），重打 `vhwulq` 也只剩 张/长/涨…（`..._04_vhwulq_retype.png`）。当前服务 PID 16140（00:36:41 起），exe hash 630f1a87…。
 - 实机验证：`vhwulq` → Shift+Delete 仍显示 `1 张五六`+提示；回车后 zrm_keys `PICK,-2,0 / DEL,张五六,ok=1`，黑名单追加 `vhwulq<TAB>张五六`，界面立即只剩 `1张 2长…`；Esc/重输入已无张五六。`cuq` 按 2 删第 2 候选：`PICK,1,1 / DEL,崔淑奇,ok=1`，变 `1 猝`。Esc 取消不写黑名单。测试辅助的 `cuq→崔淑奇` 黑名单行已删除还原；`vhwulq→张五六` 保留（用户要删的词）。
 
 ## 1.5.0（2026-12-22）— 适配小狼毫 Weasel 0.18.0 / 造词形码残留修复 / 安装器清 0.17.4

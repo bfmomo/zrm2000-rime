@@ -84,6 +84,10 @@ static void _ZrmDeleteCandidate(RimeSessionId session_id, size_t idx) {
   zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
   if (ok) {
     _ZrmAppendBlacklist(code, text);
+    // 删词是按“词”删，不是只删当前这一个编码：另写一行 `*<TAB>词`，
+    // zrm_blacklist.lua 见到星号行就屏蔽该文本的所有编码（双拼全码、三声母
+    // sanzi、pin、其他同词条目），避免删了 vhwulq 还从 vwl 出来。
+    _ZrmAppendBlacklist("*", text);
     // 黑名单写入后要立即刷新当前未确认菜单：Rime 的 set_option 会触发
     // Engine::OnOptionUpdate → RefreshNonConfirmedComposition → 重跑过滤器，
     // zrm_blacklist.lua 才能看到新行并去掉刚删的候选（原逻辑只写文件，菜单还是旧的）。
