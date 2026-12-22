@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Continue'
 $src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $prog = $null
 try { $prog = (Get-ItemProperty 'HKLM:\Software\Rime\Weasel' -Name WeaselRoot -ErrorAction Stop).WeaselRoot } catch {}
-if (-not $prog) { $prog = 'C:\Program Files\Rime\weasel-0.17.4' }
+if (-not $prog) { $prog = 'C:\Program Files\Rime\weasel-0.18.0' }
 Write-Host ('program dir: ' + $prog)
 $pairs = @(
   @{ src = (Join-Path $src 'tsf\weaselx64.dll'); dst = 'C:\Windows\System32\weasel.dll' },

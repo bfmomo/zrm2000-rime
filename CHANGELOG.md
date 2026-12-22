@@ -1,3 +1,12 @@
+## 未发布（2026-12-22）— 适配小狼毫 Weasel 0.18.0
+
+- 上游：`rime/weasel` 0.18.0（tag `4a21139`，之后 master 至 `e019e31`）。`zrm2000` 定制分支 6 个提交 rebase 到新基线，`git range-diff` 全部 `=`，无冲突。
+- 重编 `weaselx64.dll` / `weasel.dll` / `WeaselServer.exe`：FileVersion 0.18.0.0，ZRM_VERSION 仍 1.4.0；1,127,424 / 980,992 / 1,394,688 B，sha256 `5324dc02…` / `d2754f5a…` / `6fce39f9…`。
+- `WeaselDeployer.exe` 换成 0.18.0 官方 x64 并重新打 4 处「中→确定」资源补丁（1,200,128 B，sha256 `a9dc2ca4…`）。
+- 安装包 payload：官方安装器换为 `weasel-0.18.0.0-installer.exe`（sha256 `f2eebdc0…`）；`setup.ps1` 默认目录、NSIS 开机替换任务路径改 `C:\Program Files\Rime\weasel-0.18.0`；精简方案列表补 `detenele.schema.yaml`、`terra_pinyin_12345.schema.yaml`、`luna_quanpin.schema.yaml`。
+- `version.json` → `weasel_tsf: 0.18.0.0`；`tsf/src` 快照与补丁重新按 `e019e31` 生成（21 文件，含 `WeaselServer.rc`）。
+- 回归：mira（librime 1.13.1 + Lua 5.4）146 PASS / 0 FAIL。
+
 ## 1.4.0（2026-12-21）— 双层提示行 / 单字逐编码形码 / 纯双拼与纯简拼 / 造词修复
 
 > 本版汇总 2026-12-18~21 的全部未发布改动（以下各小节保留当时记录）。

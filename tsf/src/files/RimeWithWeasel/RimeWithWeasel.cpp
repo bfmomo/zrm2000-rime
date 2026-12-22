@@ -71,13 +71,19 @@ static void _ZrmAppendBlacklist(const std::string& input,
 
 // 自然码2000：删掉当前页第 idx 个候选（用户词典 + 屏蔽表）
 static void _ZrmDeleteCandidate(RimeSessionId session_id, size_t idx) {
-  rime_api->delete_candidate_on_current_page(session_id, idx);
+  // 先记下要删的候选文字和当时输入（删除后同 index 会变成下一个候选，黑名单会记错词）
   bool ok = false;
   std::string text = _ZrmCandidateText(session_id, idx, &ok);
   const char* input = rime_api->get_input(session_id);
+  std::string code = input ? input : "";
+  // 不再调用 rime_api->delete_candidate_on_current_page：它会把 userdb 里的该词条
+  // commits 打成负数（Memory::OnDeleteEntry → UpdateEntry(-1)）；之后再造词时
+  // 编码器只以 commits=0 更新 dee，不会把它复活（commits 仍<0）→ 该码下永远不再出现。
+  // 删词只走 zrm_blacklist（按 输入码+文字 屏蔽）；重新造词 commit 同文本时
+  // _ZrmBlacklistRestore 会删掉黑名单行，词条原样回来。
   zrm_trace("DEL," + text + ",ok=" + std::to_string((int)ok));
   if (ok)
-    _ZrmAppendBlacklist(input ? input : "", text);
+    _ZrmAppendBlacklist(code, text);
 }
 
 // 自然码2000：新提交的文本里含屏蔽表里的词，就把该词从屏蔽表移除（误删恢复）

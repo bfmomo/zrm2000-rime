@@ -4,71 +4,82 @@
 
 | 二进制 | 工程 | 说明 |
 |---|---|---|
-| @BT@tsf/weaselx64.dll@BT@、@BT@tsf/weasel.dll@BT@ | WeaselTSF + WeaselIPC + WeaselUI | 文本服务（x64 / x86） |
-| @BT@tsf/WeaselServer.exe@BT@ | WeaselServer + RimeWithWeasel + WeaselIPC | 算法服务（含「检查更新」改造） |
+| `tsf/weaselx64.dll`、`tsf/weasel.dll` | WeaselTSF + WeaselIPC + WeaselUI | 文本服务（x64 / x86） |
+| `tsf/WeaselServer.exe` | WeaselServer + RimeWithWeasel + WeaselIPC | 算法服务（含「检查更新」改造） |
 
-另外包含对 @BT@WeaselDeployer.exe@BT@ 的资源改动工具（不是重新编译）。
+另外包含对 `WeaselDeployer.exe` 的资源改动工具（不是重新编译）。
 
 - 上游：https://github.com/rime/weasel
-- 基线：@BT@78ca35b@BT@（@BT@zrm2000@BT@ 分支与 @BT@master@BT@ 的分叉点；比 0.17.4 标签新）
-- 许可证：GPL-3.0（见上游 @BT@LICENSE.txt@BT@）
+- 基线：`e019e31`（rime/weasel 0.18.0 之后的上游 master，2026-12-22 rebase 至此）
+- 许可证：GPL-3.0（见上游 `LICENSE.txt`）
 
-## 约定：不改 @BT@.rc@BT@
+## `.rc` 与运行期删项
 
-@BT@WeaselServer.rc@BT@ / @BT@WeaselTSF.rc@BT@ 是 **UTF-16**，git 视为二进制，改一次就无法与上游合并。
-所以「参加讨论」等菜单项**一律在运行期用 @BT@DeleteMenu@BT@ 隐藏**，两个 @BT@.rc@BT@ 保持与上游逐字节一致
-（@BT@WeaselServer.rc@BT@ 对应托盘菜单，@BT@WeaselTSF.rc@BT@ 对应语言栏菜单，是两份资源，两边都要处理）。
+`WeaselServer.rc` / `WeaselTSF.rc` 是 **UTF-16** 资源，git 视为二进制，每次上游升级都容易整文件冲突。
+`WeaselTSF.rc` 保持上游原样，语言栏菜单的「参加讨论」由 `LanguageBar.cpp` 运行期 DeleteMenu；
+`WeaselServer.rc` 当前已删除 3 个语言的 `ID_WEASELTRAY_FORUM` 菜单项（见补丁），
+`WeaselTrayIcon.cpp::CustomizeMenu()` 仍按 ID 和文字再删一次作兜底。
 
-## 改动清单（15 个文件）
+## 改动清单（21 个文件）
 
 ### WeaselTSF / 公共头（3）
 
 | 文件 | 改动 |
 |---|---|
-| @BT@WeaselTSF/LanguageBar.cpp@BT@ | 帮助文档改为打开随程序安装的 @BT@zrm2000-help.html@BT@（程序目录 → 用户目录 → 项目主页）；语言栏两处菜单（@BT@TrackPopupMenuEx@BT@ / @BT@InitMenu@BT@）运行期删除「参加讨论」；「检查新版本」转交 WeaselServer；@BT@open()@BT@ 增加 @BT@cmd /c start@BT@ 兜底 |
-| @BT@WeaselTSF/EditSession.cpp@BT@ | 输入条编码末尾补一个空格（仅显示，避免 @BT@ShiftStart@BT@ 光标偏移） |
-| @BT@include/WeaselIPCData.h@BT@ | @BT@Context@BT@ 增加 @BT@mode@BT@（进程内用，不序列化）；@BT@UIStyle@BT@ 按 0.16.x 的 69 字段布局对齐 |
+| `WeaselTSF/LanguageBar.cpp` | 帮助文档改为打开随程序安装的 `zrm2000-help.html`（程序目录 → 用户目录 → 项目主页）；语言栏两处菜单（`TrackPopupMenuEx` / `InitMenu`）运行期删除「参加讨论」；「检查新版本」转交 WeaselServer；`open()` 增加 `cmd /c start` 兜底 |
+| `WeaselTSF/EditSession.cpp` | 输入条编码末尾补一个空格（仅显示，避免 `ShiftStart` 光标偏移） |
+| `include/WeaselIPCData.h` | `Context` 增加 `mode`（进程内用，不序列化）；`UIStyle` 按 0.16.x 的 69 字段布局对齐 |
 
 ### WeaselServer / RimeWithWeasel（5）
 
 | 文件 | 改动 |
 |---|---|
-| @BT@WeaselServer/WeaselServerApp.h@BT@ | 移除 WinSparkle，改 WinHTTP「检查更新」：注册表值不存在时用内置 Gitee 地址；@BT@ZRM_VERSION@BT@；@BT@open_help()@BT@；@BT@execute()@BT@ 只在 @BT@/deploy@BT@ 时 @BT@SW_HIDE@BT@ |
-| @BT@WeaselServer/WeaselServerApp.cpp@BT@ | 去掉 WinSparkle 初始化，挂接新的检查更新与本地帮助 |
-| @BT@WeaselServer/WeaselServer.cpp@BT@ | 启动/退出流程配合上述改动 |
-| @BT@WeaselServer/WeaselTrayIcon.cpp@BT@ | @BT@CustomizeMenu()@BT@ 运行期删除「参加讨论」（托盘菜单） |
-| @BT@RimeWithWeasel/RimeWithWeasel.cpp@BT@ | 把 @BT@mode@BT@（字简/调简/切形…）随上下文传给 UI；@BT@_UpdateUI@BT@/@BT@_Respond@BT@ 相应调整 |
+| `WeaselServer/WeaselServerApp.h` | 移除 WinSparkle，改 WinHTTP「检查更新」：注册表值不存在时用内置 Gitee 地址；`ZRM_VERSION`；`open_help()`；`execute()` 只在 `/deploy` 时 `SW_HIDE` |
+| `WeaselServer/WeaselServerApp.cpp` | 去掉 WinSparkle 初始化，挂接新的检查更新与本地帮助 |
+| `WeaselServer/WeaselServer.cpp` | 启动/退出流程配合上述改动 |
+| `WeaselServer/WeaselTrayIcon.cpp` | `CustomizeMenu()` 运行期删除「参加讨论」（托盘菜单） |
+| `RimeWithWeasel/RimeWithWeasel.cpp` | 把 `mode`（字简/调简/切形…）随上下文传给 UI；`_UpdateUI`/`_Respond` 相应调整 |
 
 ### WeaselIPC / WeaselUI（7）
 
 | 文件 | 改动 |
 |---|---|
-| @BT@WeaselIPC/ContextUpdater.cpp@BT@ | 读取 @BT@mode@BT@ 字段 |
-| @BT@WeaselUI/Layout.h@BT@、@BT@StandardLayout.cpp/.h@BT@、@BT@HorizontalLayout.cpp@BT@ | 新增 @BT@GetModeRect()@BT@；编码行模式提示占位、预编辑区偏移 |
-| @BT@WeaselUI/WeaselPanel.cpp/.h@BT@ | 编码行行首绘制当前模式；@BT@_TextOut@BT@ 增加对齐参数 |
+| `WeaselIPC/ContextUpdater.cpp` | 读取 `mode` 字段 |
+| `WeaselUI/Layout.h`、`StandardLayout.cpp/.h`、`HorizontalLayout.cpp` | 新增 `GetModeRect()`；编码行模式提示占位、预编辑区偏移 |
+| `WeaselUI/WeaselPanel.cpp/.h` | 编码行行首绘制当前模式；`_TextOut` 增加对齐参数 |
+
+### 1.2.1–1.4.0 累积改动补列（6）
+
+| 文件 | 改动 |
+|---|---|
+| `WeaselUI/WeaselUI.cpp` | `ApplyZrmBufferDisplay()`：原自然码式双层提示行（上行缓冲/预览、下行 `编码│候选`）及无候选占位 |
+| `WeaselUI/d2d.cpp` | 上行预览行改用 KaiTi +4pt |
+| `WeaselServer/resource.h`、`include/resource.h` | 新增 `ID_WEASELTRAY_AUTOUPDATE` = 40017 |
+| `include/WeaselUtility.h` | `ZrmAutoUpdateEnabled()` / `ZrmSetAutoUpdateEnabled()`（HKCU\Software\Rime\Weasel\AutoUpdate，默认开） |
+| `WeaselServer/WeaselServer.rc` | 3 个语言的托盘菜单删除 `ID_WEASELTRAY_FORUM` 项（UTF-16 二进制差异） |
 
 ## 目录
 
-- @BT@zrm2000-tsf.patch@BT@ — 相对基线 @BT@78ca35b@BT@ 的 unified diff（15 个文本文件；@BT@.rc@BT@ 不再包含）
-- @BT@files/@BT@ — 15 个改动后的完整文件（按仓库内路径摆放，可直接覆盖；文本为 LF）
-- @BT@build/@BT@ — 编译辅助：@BT@rcshim/afxres.h@BT@（无 MFC 时的资源 shim）、@BT@boostshim/tss_shim.cpp@BT@、@BT@weasel.props.example@BT@、@BT@WeaselServer-build.md@BT@
-- @BT@tools/@BT@ — @BT@patch_deployer_dialog.py@BT@（Deployer 资源补丁）、@BT@make_quanpin.py@BT@、@BT@quanpin.schema.yaml@BT@
+- `zrm2000-tsf.patch` — 相对基线 `e019e31` 的 unified diff（21 个文件，含 `WeaselServer.rc` 的二进制差异）
+- `files/` — 21 个改动后的完整文件（按仓库内路径摆放，可直接覆盖）
+- `build/` — 编译辅助：`rcshim/afxres.h`（无 MFC 时的资源 shim）、`boostshim/tss_shim.cpp`、`weasel.props.example`、`WeaselServer-build.md`
+- `tools/` — `patch_deployer_dialog.py`（Deployer 资源补丁）、`make_quanpin.py`、`quanpin.schema.yaml`
 
 ## 编译
 
-公共依赖：ATL 静态库（@BT@atls.lib@BT@）、Boost 1.84 头文件；@BT@thread@BT@/@BT@chrono@BT@/@BT@serialization@BT@ 需自编静态库（b2 不认 VS18）。
+公共依赖：ATL 静态库（`atls.lib`）、Boost 1.84 头文件；`thread`/`chrono`/`serialization` 需自编静态库（b2 不认 VS18）。
 
-实测环境：VS 18 BuildTools（MSVC 14.50.35717），从 @BT@78ca35b@BT@ 起、覆盖 @BT@files/@BT@ 后，三条 msbuild 命令即可产出全部三个二进制。
+实测环境：VS 18 BuildTools（MSVC 14.50.35717），从 `e019e31` 起、覆盖 `files/` 后，三条 msbuild 命令即可产出全部三个二进制。
 
 ### 三个必须知道的坑
 
-1. **@BT@afxres.h@BT@ 要放进 @BT@include\@BT@**：@BT@WeaselTSF.vcxproj@BT@ 把资源编译器的包含目录写成 @BT@$(SolutionDir)\include@BT@（不带 @BT@%(AdditionalIncludeDirectories)@BT@），
-   @BT@weasel.props@BT@ 里配的 rcshim 目录会被覆盖，所以要把 @BT@build/rcshim/afxres.h@BT@ 复制到 @BT@include\@BT@。
-2. **Boost 自动链接要的是 @BT@wserialization@BT@**，且库名带平台后缀（x64：@BT@-x64-@BT@，x86：@BT@-x32-@BT@）。
-   同一个 serialization 库可以复制成 @BT@libboost_wserialization-…@BT@，但**必须剔除 @BT@tss_shim.obj@BT@**，
-   否则与 @BT@libboost_thread@BT@ 里的 @BT@tss_pe.obj@BT@ 重复定义 @BT@boost::tss_cleanup_implemented@BT@（LNK2005）。
-3. **WeaselServer 的 @BT@lib64\@BT@ 要备齐** @BT@atls.lib@BT@、@BT@rime.lib@BT@、@BT@weasel.lib@BT@ 与 boost 三个库；
-   x64 Release 的库搜索路径是 @BT@$(SolutionDir)\lib64@BT@，x86 是 @BT@$(SolutionDir)\lib@BT@。
+1. **`afxres.h` 要放进 `include\`**：`WeaselTSF.vcxproj` 把资源编译器的包含目录写成 `$(SolutionDir)\include`（不带 `%(AdditionalIncludeDirectories)`），
+   `weasel.props` 里配的 rcshim 目录会被覆盖，所以要把 `build/rcshim/afxres.h` 复制到 `include\`。
+2. **Boost 自动链接要的是 `wserialization`**，且库名带平台后缀（x64：`-x64-`，x86：`-x32-`）。
+   同一个 serialization 库可以复制成 `libboost_wserialization-…`，但**必须剔除 `tss_shim.obj`**，
+   否则与 `libboost_thread` 里的 `tss_pe.obj` 重复定义 `boost::tss_cleanup_implemented`（LNK2005）。
+3. **WeaselServer 的 `lib64\` 要备齐** `atls.lib`、`rime.lib`、`weasel.lib` 与 boost 三个库；
+   x64 Release 的库搜索路径是 `$(SolutionDir)\lib64`，x86 是 `$(SolutionDir)\lib`。
 
 ### WeaselTSF（weaselx64.dll / weasel.dll）
 
@@ -76,24 +87,24 @@
             /p:PlatformToolset=v145 /p:BuildProjectReferences=false ^
             "/p:OutDir=<输出>\" "/p:IntDir=<中间>\" "/p:SolutionDir=<源码根>\"
 
-- 先把 @BT@WeaselUI.lib@BT@/@BT@WeaselIPC.lib@BT@ 放进 @BT@OutDir@BT@（链接器先在 OutDir 找）；
-  两个工程各自 @BT@msbuild …BuildProjectReferences=false@BT@ 先编一遍即可。
-- x86 用 @BT@/p:Platform=Win32@BT@，产物名是 @BT@weasel.dll@BT@。
+- 先把 `WeaselUI.lib`/`WeaselIPC.lib` 放进 `OutDir`（链接器先在 OutDir 找）；
+  两个工程各自 `msbuild …BuildProjectReferences=false` 先编一遍即可。
+- x86 用 `/p:Platform=Win32`，产物名是 `weasel.dll`。
 
 ### WeaselServer（WeaselServer.exe）
 
-见 @BT@build/WeaselServer-build.md@BT@；同样 @BT@BuildProjectReferences=false@BT@，并先编 @BT@RimeWithWeasel@BT@、@BT@WeaselIPCServer@BT@。
+见 `build/WeaselServer-build.md`；同样 `BuildProjectReferences=false`，并先编 `RimeWithWeasel`、`WeaselIPCServer`。
 
-## 本版产物（1.2.1 重建）
+## 本版产物（2026-12-22，0.18.0 适配重编）
 
 | 文件 | 大小 | sha256 |
 |---|---|---|
-| @BT@weaselx64.dll@BT@ | 1,120,256 | @BT@60da8ba3be0a378d…@BT@ |
-| @BT@weasel.dll@BT@ | 974,336 | @BT@9eec90a1be7306fd…@BT@ |
-| @BT@WeaselServer.exe@BT@ | 2,563,584 | @BT@d03833f9a825c504…@BT@ |
+| `weaselx64.dll` | 1,127,424 | `5324dc02e5749601…` |
+| `weasel.dll` | 980,992 | `d2754f5ac95fdf21…` |
+| `WeaselServer.exe` | 1,394,688 | `6fce39f9857ed68c…` |
 
-（WeaselServer.exe 比上一版 1,287,168 B 大，是 msbuild 默认链接未做 @BT@/OPT:REF,ICF@BT@ 的静态 boost；
-导入表与上一版一致：@BT@rime.dll@BT@ / @BT@WINHTTP.dll@BT@ / @BT@IMM32@BT@ / D2D / DWrite / D3D11 / DXGI。）
+三件 FileVersionRaw 均为 `0.18.0.0`；`WeaselServer.exe` 的 ZRM_VERSION 仍为 `1.4.0`。
+另附 `WeaselDeployer.exe`：0.18.0 官方 x64（1,200,128 B）+ 4 处「中→确定」资源补丁（sha256 `a9dc2ca46765f637…`）。
 
 ## 日常构建（轻量包装）
 

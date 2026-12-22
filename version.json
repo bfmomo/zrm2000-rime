@@ -2,7 +2,7 @@
   "product": "zrm2000-rime",
   "version": "1.4.0",
   "released": "2026-12-21",
-  "weasel_tsf": "0.17.4.1",
+  "weasel_tsf": "0.18.0.0",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
   "schema": "zrm2000.schema.yaml",
