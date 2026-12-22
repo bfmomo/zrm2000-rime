@@ -1,7 +1,12 @@
-## 未发布（2026-12-22）— 适配小狼毫 Weasel 0.18.0
+## 1.5.0（2026-12-22）— 适配小狼毫 Weasel 0.18.0 / 造词形码残留修复 / 安装器清 0.17.4
 
 - 上游：`rime/weasel` 0.18.0（tag `4a21139`，之后 master 至 `e019e31`）。`zrm2000` 定制分支 6 个提交 rebase 到新基线，`git range-diff` 全部 `=`，无冲突。
-- 重编 `weaselx64.dll` / `weasel.dll` / `WeaselServer.exe`：FileVersion 0.18.0.0，ZRM_VERSION 仍 1.4.0；1,127,424 / 980,992 / 1,394,688 B，sha256 `5324dc02…` / `d2754f5a…` / `6fce39f9…`。
+- 重编 `weaselx64.dll` / `weasel.dll` / `WeaselServer.exe`：FileVersion 0.18.0.0；1,127,424 / 980,992 / 1,394,688 B，sha256 `5324dc02…` / `d2754f5a…` / `b1920788…`（WeaselServer 重编后 ZRM_VERSION 1.5.0）。
+- **修造词补完整形码后残留编码（崔淑奇 cvuuqi）**：复现 `cvuuqi` → `2`（崔，光标自动到 uu 后）→ 打完 `du`（uudu）→ 选 淑。旧版 `zrm_no_initials` 在造词态把 `span==2` 的单字候选一律提到最前；而 `uudu` 的候选表里既有 `span=4` 的 淑(uudu)，也有只挂 `uu` 的 `span=2` 淑。旧逻辑把 span2 的 淑提到最前，选中它只吃掉 `uu`，剩下的 `du` 留在 `qi` 前 → 上行「崔淑都_」、下行 `du‸qi│1 都 2 读 …`，造词卡住。
+  修：提前条件由 `span==2` 改为「完整覆盖当前活动段已敲编码」（活动段长度 alen：`uu`→2、`uud`→3、`uudu`→4）。修后 `cvuuqi2d` → 1 熟 2 淑；`cvuuqi2du` → preedit `崔uudu qi`、1 熟 2 淑；选 2(淑) 后剩下 `qi`；再 `d` → `崔淑qid` 1 奇 → 上屏「崔淑奇」。
+  新增回归（lite+full）：`cvuuqi2du2d1`、`cvuuqi2d2d1` → commit「崔淑奇」；mira **154 PASS / 0 FAIL**。
+- 安装器 `setup.ps1`（stage/stage2）：升级前检查原小狼毫 0.17.4（注册表卸载项/`WeaselRoot`/`Rime` 安装根下的 `weasel-0.17.*` 目录），官方 0.18.0 静默升级并确认新目录后，清除残留的 `C:\Program Files\Rime\weasel-0.17.4`（含 data）。
+- stage/stage2 删除早已弃用且未在 rime.lua 注册的 `lua/zrm_bufmove.lua`（AppData 里遗留的同名文件也随 lua 目录重建清掉）。stage7 同步 `zrm_no_initials.lua`。
 - `WeaselDeployer.exe` 换成 0.18.0 官方 x64 并重新打 4 处「中→确定」资源补丁（1,200,128 B，sha256 `a9dc2ca4…`）。
 - 安装包 payload：官方安装器换为 `weasel-0.18.0.0-installer.exe`（sha256 `f2eebdc0…`）；`setup.ps1` 默认目录、NSIS 开机替换任务路径改 `C:\Program Files\Rime\weasel-0.18.0`；精简方案列表补 `detenele.schema.yaml`、`terra_pinyin_12345.schema.yaml`、`luna_quanpin.schema.yaml`。
 - `version.json` → `weasel_tsf: 0.18.0.0`；`tsf/src` 快照与补丁重新按 `e019e31` 生成（21 文件，含 `WeaselServer.rc`）。

@@ -121,7 +121,13 @@ local function filter(input, env)
     if not drop then kept[#kept + 1] = cand end
   end
   if #kept > 0 then
-    -- 造词中（已有已选缓冲字）显示逻辑保留：把下一字的纯双拼单字候选（span==2）提到最前，方便直接选第二字
+    -- 造词中（已有已选缓冲字）：把单字候选提到最前，方便直接选下一字。
+    -- 2026-12-22：提前的条件从「span==2」改为「完整覆盖当前活动段的已敲编码」。
+    -- 原因：选崔后接着补形码，活动段是 uud（敲了 d）或 uudu（敲了 du）。输入 uudu 时
+    -- Rime 的候选表里除了 span=4 的 淑(uudu) 以外，还有一批只挂 "uu" 的 span=2 候选
+    -- （淑 也在其中，是前缀码的旧候选）。按旧条件它们被提到最前；选中 span=2 的 淑
+    -- 只吃掉 uu，剩下的 du 留在 qi 前面 → 崔淑du‸qi│1 都 …（造词卡住）。
+    -- 用活动段长度 alen 代替 2：uu→2（和原来完全一样）、uud→3、uudu→4。
     local has_sel = false
     local segs = env.engine.context.composition:toSegmentation():get_segments()
     if #segs > 1 then has_sel = true end
@@ -130,12 +136,20 @@ local function filter(input, env)
       if st == "kSelected" or st == "kConfirmed" then has_sel = true end
     end
     if has_sel and n > 4 and letters then
+      local asg = env.engine.context.composition:back()
+      local alen, astart = 0, -1
+      if asg and asg._start ~= nil then
+        alen = (asg._end or asg._start) - asg._start
+        astart = asg._start
+      end
+      if alen <= 0 then alen, astart = 2, nil end
       local front, rest = {}, {}
       for _, c in ipairs(kept) do
         local tx = c.text or ""
         local nch = utf8.len(tx) or 0
         local sp = (c._end or 0) - (c._start or 0)
-        if nch == 1 and sp == 2 then front[#front + 1] = c else rest[#rest + 1] = c end
+        local full = sp == alen and (astart == nil or (c._start or 0) == astart)
+        if nch == 1 and full then front[#front + 1] = c else rest[#rest + 1] = c end
       end
       for _, c in ipairs(front) do yield(c) end
       for _, c in ipairs(rest) do yield(c) end

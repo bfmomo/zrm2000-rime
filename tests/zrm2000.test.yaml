@@ -197,6 +197,17 @@ deploy:
       - send: "cvuuqi2"
         assert: (preedit or ""):gsub("%s+", "") == "崔uuqi"
 
+      # 造词补形码（2026-12-22 回归）：敲 uud 后单字按 span3 提前；敲 uudu（du）后按 span4 提前。
+      # 选中淑必须吃完整段 uudu；旧 bug 是 span2 的「淑」被提前，只吃 uu，剩 du‸qi → 出「都」候选。
+      - send: "cvuuqi2du"
+        assert: (preedit or ""):find("uudu qi", 1, true) ~= nil and (cand[1].text == "淑" or cand[2].text == "淑")
+      - send: "cvuuqi2du2d1"
+        assert: eq(commit, "崔淑奇")
+      - send: "cvuuqi2d"
+        assert: eq(cand[1].text, "熟") and eq(cand[2].text, "淑")
+      - send: "cvuuqi2d2d1"
+        assert: eq(commit, "崔淑奇")
+
       # 造词中 n==6 时不再把单字形码 span 重写成2码（否则选“架”只吃 jw 留下 m）：tljw ,, o 选胎 → m 选架 → 空格上屏胎架
       - send: "tljw,,o1m "
         assert: eq(commit, "胎架")

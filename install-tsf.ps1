@@ -28,4 +28,18 @@ $help = Join-Path $src 'zrm2000-help.html'
 if (Test-Path $help) {
   try { Copy-Item $help (Join-Path $prog 'zrm2000-help.html') -Force -ErrorAction Stop; Write-Host 'help copied to program dir' } catch { Write-Host ('help copy failed: ' + $_.Exception.Message) }
 }
+
+# 0.18.0 upgraded from 0.17.4: remove the old weasel-0.17.x install folder left behind
+# (only when it is not the currently used program dir). 2026-12-22.
+try {
+  $rimeDir = Split-Path -Parent $prog
+  $cur = $prog.TrimEnd('\').ToLower()
+  $olds = @(Get-ChildItem -LiteralPath $rimeDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'weasel-0.17.*' })
+  foreach ($od in $olds) {
+    if ($od.FullName.TrimEnd('\').ToLower() -ne $cur) {
+      Write-Host ('removing old Weasel folder: ' + $od.FullName)
+      Remove-Item -LiteralPath $od.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  }
+} catch {}
 Write-Host 'done. Restart the apps (or explorer) so they load the new TSF.'
