@@ -1,7 +1,7 @@
 {
   "product": "zrm2000-rime",
   "version": "1.5.0",
-  "released": "2026-12-22",
+  "released": "2026-12-23",
   "weasel_tsf": "0.18.0.0",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
@@ -11,5 +11,5 @@
     "weaselx64.dll",
     "weasel.dll"
   ],
-  "notes": "1.5.0: 适配 Weasel 0.18.0（ZRM_VERSION 1.5.0）；修复造词补完整形码后残留编码（cvuuqi→崔淑奇）；安装包检查原 0.17.4 并在升级后清除旧 weasel-0.17.4 文件夹。"
+  "notes": "1.5.0: 适配 Weasel 0.18.0（ZRM_VERSION 1.5.0）；修复造词补完整形码后残留编码（cvuuqi→崔淑奇）；修复 Shift+Delete 删词模式（抬键不再误切、立即刷新）并按词全码删全（* 通配行覆盖 sanzi 等其它码）；安装包检查原 0.17.4 并在升级后清除旧 weasel-0.17.4 文件夹。"
 }
