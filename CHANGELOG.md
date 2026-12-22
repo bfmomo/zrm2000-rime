@@ -3,6 +3,7 @@
 - **修复安装升级时 IPC exception**：安装脚本在重启前不再启动新的 `WeaselServer.exe`。官方/旧版 TSF 仍在内存中，与新服务端的 UIStyle/CandidateInfo 序列化不一致会弹 `boost::archive::archive_exception: input stream error`；TSF DLL 由开机任务替换后，重启时系统 Run 项自动启动新服务即可。
 - `WeaselServer.exe` 重编：1,395,200 B，ZRM_VERSION 1.5.1，sha256 `1d07450de6922126687b1f023d3f0ffa5dbb88ca377a829003f5d934b0a5e65b`；主包/Win7 包/源码 zip 均更新到 1.5.1。
 - 版本说明、更新日志等删除测试用姓名，改用“示例词”等泛称。
+- **使用说明同步更新**：清理重复的旧章节，恢复「八、一级简码」；`使用说明.md`、`使用说明.html`、`zrm2000-help.html`（含程序目录/用户目录帮助）同步，补充删词全码删全、造词/全双拼与 1.5.1 安装后必须重启的说明，末尾新增「十、1.5.x 近期变更」。
 
 ## 1.5.0 重打包（2026-12-23）— 修 Shift+Delete 删词模式 + 全码删全
 
