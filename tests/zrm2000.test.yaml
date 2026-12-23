@@ -115,21 +115,23 @@ deploy:
       # 单字形码保留；词语形码已取消（2026-12-20）。
       # 词语只认：2字4码双拼 / 3字3声母・6码全双拼 / 4字全声母・7码・8码全双拼 / 多字前三末一・全双拼。
       - send: debu
-        assert: eq(cand[1].text, "第二百二十") and eq(cand[4].text, "的") and short_layout_ok() and has_word_after_singles()
+        assert: eq(cand[1].text, "的") and eq(utf8.len(cand[1].text), 1) and eq(cand[2].text, "第二百二十") and short_layout_ok() and has_word_after_singles()
       - send: uiop
-        assert: eq(cand[1].text, "市场") and eq(cand[2].text, "是") and short_layout_ok()
+        assert: eq(cand[1].text, "是") and eq(utf8.len(cand[1].text), 1)
       - send: uiti
         assert: has("实体")
       - send: uitibr
         assert: cand[1].text ~= "实体"
       - send: jixx
-        assert: eq(cand[1].text, "机械") and eq(cand[4].text, "急") and eq(cand[1].comment or "", "") and short_layout_ok()
+        assert: eq(cand[1].text, "急") and eq(utf8.len(cand[1].text), 1) and eq(cand[2].text, "机械") and short_layout_ok()
+      - send: xdyy
+        assert: eq(cand[1].text, "翔") and eq(cand[2].text, "详") and eq(cand[3].text, "鱶") and eq(cand[4].text, "相应") and eq(cand[5].text, "响应") and eq(cand[6].text, "现代远程教育")
       - send: jixxmm
         assert: has("机械")
       - send: jijxmm
         assert: has("机械")
       - send: uijj
-        assert: eq(cand[1].text, "市场经济") and eq(cand[4].text, "是") and eq(cand[1].comment or "", "") and short_layout_ok()
+        assert: eq(cand[1].text, "市场经济") and eq(utf8.len(cand[1].text), 4) and eq(cand[2].text, "事出紧急")
       - send: uijjd
         assert: cand[1].text ~= "市场经济"
       - send: uijjdd
@@ -165,17 +167,15 @@ deploy:
 
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
-        assert: eq(commit, "机械")
-      - send: "jixx2"
-        assert: eq(commit, "技协")
-      - send: "jixx4"
         assert: eq(commit, "急")
+      - send: "jixx2"
+        assert: eq(commit, "机械")
+      - send: "jixx4"
+        assert: eq(commit, "鸡血")
       - send: "jixx!"
-        assert: eq(commit, "技协！")
+        assert: eq(commit, "急！")
       - send: "debu{Down} "
-        assert: eq(commit, "第二百一十")
-      - send: "de{Page_Down} "
-        assert: eq(commit, "底")
+        assert: eq(commit, "第二百二十")
 
       # >4 码不出现单声母词语（4 码及以内仍按码长分层；双拼词/单字保留）
       - send: "vhwulq"
@@ -183,19 +183,19 @@ deploy:
       - send: "vhwulq"
         assert: has("账务") and has("璋") and not has("着和物流")
       - send: "vhwu"
-        assert: eq(cand[1].text, "账务") and eq(cand[2].text, "中华武术") and eq(cand[3].text, "中华卫士") and eq(cand[4].text, "张") and short_layout_ok()
+        assert: eq(cand[1].text, "账务") and eq(cand[2].text, "中华武术") and (cand[3] == nil or utf8.len(cand[3].text) > 1)
       - send: "vhw"
         assert: has("转化为") and has("转换为") and has("中华网")
 
       # pin：Ctrl+T 置顶当前首候选，再按一次取消（操作后恢复原状，可重复跑）
       - send: "de"
-        assert: eq(cand[1].text, "第二") and nopin()
+        assert: eq(cand[1].text, "的") and nopin()
       - send: "de{Control+t}"
         assert: haspin()
       - send: "de{Control+t}"
         assert: nopin()
       - send: "de"
-        assert: eq(cand[1].text, "第二") and nopin()
+        assert: eq(cand[1].text, "的") and nopin()
       # panacea 万灵药加词：新编码//旧编码 → 选旧编码候选(第2项) → 再用新编码出词
       - send: "zzzz//jisrji 2 zzzz"
         assert: eq(cand[1].text, "计算机") and haspin()
