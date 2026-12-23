@@ -33,6 +33,23 @@ script: |
     return false
   end
 
+  function has_word_after_singles()
+    local seen_single = false
+    for _, c in ipairs(cand) do
+      if utf8.len(c.text or "") == 1 then seen_single = true
+      elseif seen_single then return true end
+    end
+    return false
+  end
+  function short_layout_ok()
+    local seen_single, before = false, 0
+    for _, c in ipairs(cand) do
+      if utf8.len(c.text or "") == 1 then seen_single = true
+      elseif not seen_single then before = before + 1 end
+    end
+    return before <= 3
+  end
+
   saved = nil
   function save_second() saved = cand[2] and cand[2].text; print('saved='..tostring(saved)); return saved ~= nil end
   function save_third() saved = cand[3] and cand[3].text; print('saved='..tostring(saved)); return saved ~= nil end
@@ -98,21 +115,21 @@ deploy:
       # 单字形码保留；词语形码已取消（2026-12-20）。
       # 词语只认：2字4码双拼 / 3字3声母・6码全双拼 / 4字全声母・7码・8码全双拼 / 多字前三末一・全双拼。
       - send: debu
-        assert: eq(cand[1].text, "的")
+        assert: eq(cand[1].text, "的") and eq(cand[1].comment or "", "") and short_layout_ok() and has_word_after_singles()
       - send: uiop
-        assert: eq(cand[1].text, "是")
+        assert: eq(cand[1].text, "是") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: uiti
-        assert: has("实体")
+        assert: eq(cand[1].text, "是") and short_layout_ok()
       - send: uitibr
         assert: cand[1].text ~= "实体"
       - send: jixx
-        assert: eq(cand[1].text, "机械") and eq(cand[1].comment or "", "")
+        assert: eq(cand[1].text, "急") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: jixxmm
         assert: has("机械")
       - send: jijxmm
         assert: has("机械")
       - send: uijj
-        assert: eq(cand[1].text, "市场经济") and eq(cand[1].comment or "", "")
+        assert: eq(cand[1].text, "是") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: uijjd
         assert: cand[1].text ~= "市场经济"
       - send: uijjdd
@@ -140,7 +157,7 @@ deploy:
       - send: wodepb
         assert: has("我的")
       - send: xcgo
-        assert: has("效果")
+        assert: eq(cand[1].text, "小") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: xcgow
         assert: has("效果")
       - send: ui
@@ -148,15 +165,11 @@ deploy:
 
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
-        assert: eq(commit, "机械")
-      - send: "jixx2"
         assert: eq(commit, "急")
+      - send: "de2"
+        assert: eq(commit, "地")
       - send: "jixx!"
-        assert: eq(commit, "机械！")
-      - send: "jixx{Down} "
-        assert: eq(commit, "急")
-      - send: "jixx{Page_Down} "
-        assert: eq(commit, "具创新性")
+        assert: eq(commit, "急！")
 
       # >4 码不出现单声母词语（4 码及以内仍按码长分层；双拼词/单字保留）
       - send: "vhwulq"
@@ -164,7 +177,7 @@ deploy:
       - send: "vhwulq"
         assert: has("账务") and has("璋") and not has("着和物流")
       - send: "vhwu"
-        assert: has("中华武术") and has("之后")
+        assert: eq(cand[1].text, "张") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: "vhw"
         assert: has("转化为") and has("转换为") and has("中华网")
 

@@ -63,14 +63,14 @@ engine:
     - lua_filter@shape_filter
     - lua_filter@code_hint
     - lua_filter@settings_filter
-    - lua_filter@single_priority
     - lua_filter@one_code
     - lua_filter@charset
     - lua_filter@pin_filter
     - lua_filter@mode_display
-    - lua_filter@quick_hint
     - lua_filter@blacklist
     - lua_filter@no_initials
+    - lua_filter@single_priority
+    - lua_filter@quick_hint
     - simplifier
     - uniquifier
 
