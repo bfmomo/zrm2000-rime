@@ -1,6 +1,6 @@
 {
   "product": "zrm2000-rime",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "released": "2026-12-23",
   "weasel_tsf": "0.18.0.0",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
@@ -11,5 +11,5 @@
     "weaselx64.dll",
     "weasel.dll"
   ],
-  "notes": "1.5.1: 修复安装重启前启动新服务导致的 IPC exception（安装后请重启）；适配 Weasel 0.18.0；修复造词补完整形码后的残留编码；修复 Shift+Delete 删词并在写入黑名单后立即刷新，删词按词全码生效。"
+  "notes": "1.5.2: 2~4码前3个候选为词语（自造词/置顶词优先，不足取整码匹配的词典词），其后单字，单字后其余词语；1.5.1: 修复安装 IPC exception（安装后请重启）与删词/造词问题。"
 }

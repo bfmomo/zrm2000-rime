@@ -37,6 +37,6 @@ https://github.com/rime/weasel — 基线 `e019e31`（0.18.0 正式版之后的�
 |---|---|---|---|
 | weaselx64.dll | 1,127,424 | 0.18.0.0 | 5324dc02e57496016616bca8fd9ed250a25b0efa29a7b937b46469bf63e7217a |
 | weasel.dll | 980,992 | 0.18.0.0 | d2754f5ac95fdf21b545f729214ee6b06f7f51dc2a2b51ffdea2145010ec960e |
-| WeaselServer.exe | 1,395,200 | 0.18.0.0 | 1d07450de6922126687b1f023d3f0ffa5dbb88ca377a829003f5d934b0a5e65b |
+| WeaselServer.exe | 1,395,200 | 0.18.0.0 | 1b414ff4a696de717e1fb7d8aef553ba3c3279f219d8f4b77576eca137a61993 |
 
-`WeaselServer.exe` 内嵌 ZRM_VERSION 为 `1.5.1`（自然码包版本，与上游版本独立）。
+`WeaselServer.exe` 内嵌 ZRM_VERSION 为 `1.5.2`（自然码包版本，与上游版本独立）。
