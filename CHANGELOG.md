@@ -1,4 +1,5 @@
 ## 1.5.2（2026-12-23）— 短码候选：自造词（最多3）→单字→词语；两码补高频简码词；低频自动记忆词降为普通词
+- **Firefox/贴吧回帖时候选条消失（TSF 修复）**：Firefox 在较长/可滚动的 `contenteditable` 回帖框中编辑、删除或换行时，会对当前组字的 `GetTextExt` 返回 `S_OK`、零矩形且 `fClipped=TRUE`；旧 TSF 把刷新押在得到有效光标矩形后，导致已显示的候选窗停在旧内容，或者上屏后下一段输入完全不显示候选条（Rime 仍在吃掉按键组字，退格/滚回可见区又恢复）。现保留“同一输入上下文”的最后一次有效锚点：空/裁剪 extent 不再丢弃待发布 UI，候选条照常刷新/重新出现；焦点或文档切换时清掉缓存，拿到新 extent 后立即回到新光标位置。修复 `WeaselTSF/Composition.cpp`、`EditSession.cpp`、`ThreadMgrEventSink.cpp`、`WeaselTSF.cpp/.h`（`weasel` 仓库 commit `863ecbf`），重编 x64/x86 TSF 并随主包与 zip 更新。
 
 - **Win7 活动方案同步修复（双拼打不出简拼词）**：Win7 默认使用的是独立 `zrm2000_win7.schema.yaml`（不是 `zrm2000_lite.schema.yaml`），之前它没同步新版过滤器顺序，仍挂着旧 `append_single`：四码 `keyi` 只显示“可、课、克…”等追加单字，真正的词“可以”被挤后面。现已把 `work/sfx/stage7/zrm2000_win7.schema.yaml` 同步到新版：移除 `append_single`，过滤链改为 pin/blacklist/no_initials → single_priority → quick_hint（保留 Win7 专属删除词处理器和 userdb）。Mira 实测 Win7 方案：`keyi` → 可以、刻意、可疑、科一、可伊；`ky` → 可以、会、快…。
 - **Win7 输入条黑底修复**：Win7 专用包内置 Weasel 0.14.3，它不认新版 `color_format: argb`，`0xFFxxxxxx` 超过 int 范围导致颜色读取失败回退为 0（黑底）。`work/sfx/stage7/weasel.custom.yaml` 改为旧版支持的 24 位 COLORREF（`0x00BBGGRR`）：「自然码·清」浅绿底 `0xE4F1EA`、深色候选文字、深绿高亮恢复。主安装包（Weasel 0.18.0）仍用 ARGB 主题不受影响。
