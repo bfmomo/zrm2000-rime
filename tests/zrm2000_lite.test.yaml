@@ -165,6 +165,16 @@ deploy:
       - send: ui
         assert: has("是")
 
+      # 2码：最多两个两声母高频简码词，按与单字的频度比较排前两位；其余单字→词语
+      - send: de
+        assert: eq(cand[1].text, "的") and eq(cand[2].text, "地") and eq(cand[3].text, "得") and cand[4].text ~= "第二"
+      - send: ni
+        assert: eq(cand[1].text, "你") and eq(cand[2].text, "年初") and eq(cand[3].text, "呢")
+      - send: ji
+        assert: eq(cand[1].text, "坚持") and eq(cand[2].text, "给") and eq(cand[3].text, "及")
+      - send: zg
+        assert: eq(cand[1].text, "最高") and eq(cand[2].text, "曾") and eq(cand[3].text, "增")
+
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
         assert: eq(commit, "急")

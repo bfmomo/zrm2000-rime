@@ -1,6 +1,7 @@
 -- 短码候选排布（2~4 码；1 码仍由 zrm_one_code 固定一级简码在首位）：
 --   自造词/置顶词/记忆词（最多 3 个） → 单字 → 普通词语。
--- 2 码：单字全部排在普通词语前（原来的单字优先）。
+-- 2 码：前两位按“单字与两声母高频简码词的频度”比较（Rime 原始 quality 顺序，
+--       最多两个词语进入前两位）；其后仍是其余单字 → 其余词语。
 -- 3 码：至少先出 5 个单字；若不足 5 个，排完可用单字后，剩余位置按原频度顺序
 --        （Rime 给出的原始顺序）排列，其他单字和普通词语一起按频度竞争。
 -- 4 码：只保留与完整四码匹配的单字（已从翻译器去掉只吃前两码/后两码的 append_single）；
@@ -35,6 +36,24 @@ local function filter(input, env)
 
   local all = {}
   for cand in input:iter() do all[#all + 1] = cand end
+
+  -- 2 码：Rime 原始顺序已按频度排好。只取最前 2 个（最多两个两声母简码词）
+  -- 与单字比较频度、排在前两位；其余仍按单字 → 词语。
+  if n == 2 then
+    local front_n = math.min(2, #all)
+    local used = {}
+    for i = 1, front_n do
+      used[all[i]] = true
+      yield(all[i])
+    end
+    for _, c in ipairs(all) do
+      if not used[c] and single_char(c.text or "") then yield(c) end
+    end
+    for _, c in ipairs(all) do
+      if not used[c] and not single_char(c.text or "") then yield(c) end
+    end
+    return
+  end
 
   -- 最前面的自造词/置顶词/记忆词，最多 3 个（单字类型的置顶词也算）。
   local top, taken = {}, {}
