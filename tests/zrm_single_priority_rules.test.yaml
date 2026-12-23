@@ -1,0 +1,68 @@
+schema: zrm2000_lite
+source_dir: ..
+script: |
+  -- zrm_single_priority 纯 Lua 规则回归：不依赖真实 userdb，可直接构造自动记忆词频。
+  local ok, filter = pcall(dofile, "lua/zrm_single_priority.lua")
+  assert(ok and type(filter) == "function", tostring(filter))
+  local old_yield = _G.yield
+  _G.yield = coroutine.yield
+
+  local function c(text, kind, comment, quality, count)
+    local v = { text = text, type = kind or "table", comment = comment or "", quality = quality or 0 }
+    if count ~= nil then
+      v.to_phrase = function(self) return { entry = { commit_count = count } } end
+    end
+    return v
+  end
+
+  local function order(input, cands)
+    local iter = function()
+      local i = 0
+      return function() i = i + 1; return cands[i] end
+    end
+    local ctx = {
+      input = input,
+      get_option = function(self, name) return false end,
+    }
+    local co = coroutine.create(function() filter({ iter = iter }, { engine = { context = ctx } }) end)
+    local out = {}
+    while true do
+      local ok2, v = coroutine.resume(co)
+      assert(ok2, tostring(v))
+      if coroutine.status(co) == "dead" then break end
+      out[#out + 1] = v.text
+    end
+    return table.concat(out, ",")
+  end
+
+  -- 4码：≤5 的自动记忆词按普通词语；>5 才占前置记忆位；☯ 句子不算记忆词。
+  local got = order("abcd", {
+    c("低记", "user_table", " ☯ ", 1.53, 5),
+    c("飞", "table"), c("风", "table"),
+    c("早到", "table"),
+    c("高记", "user_table", " ☯ ", 1.60, 6),
+  })
+  assert(got == "高记,飞,风,低记,早到", "4code learned threshold: " .. got)
+
+  local got_sentence = order("abcd", {
+    c("在在在在", "sentence", " ☯ ", 0.0),
+    c("贼", "table"), c("蠈", "table"), c("早在", "table"),
+  })
+  assert(got_sentence == "贼,蠈,在在在在,早在", "sentence not learned word: " .. got_sentence)
+
+  -- 3码：≤5 的自动记忆词不占前3，放在前5单字之后按原频度顺序；>5 保留前置。
+  local got3 = order("abc", {
+    c("低记", "user_table", " ☯ ", 1.53, 5),
+    c("甲", "table"), c("乙", "table"), c("丙", "table"), c("丁", "table"), c("戊", "table"),
+    c("普通", "table"), c("高记", "user_table", " ☯ ", 1.60, 6),
+  })
+  assert(got3 == "高记,甲,乙,丙,丁,戊,低记,普通", "3code learned threshold: " .. got3)
+
+  _G.yield = old_yield
+  function learned_rule_tests_passed() return true end
+deploy:
+  default:
+    tests:
+      - send: a
+        assert: learned_rule_tests_passed()
+

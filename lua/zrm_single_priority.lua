@@ -1,5 +1,6 @@
 -- 短码候选排布（2~4 码；1 码仍由 zrm_one_code 固定一级简码在首位）：
---   自造词/置顶词/记忆词（最多 3 个） → 单字 → 普通词语。
+--   自造词/置顶词/高频记忆词（最多 3 个） → 单字 → 普通词语。
+--   自动记忆词（user_table）的 commit_count 不大于 5 时不占前置记忆位，按普通词语处理。
 -- 2 码：前两位按“单字与两声母高频简码词的频度”比较（Rime 原始 quality 顺序，
 --       最多两个词语进入前两位）；其后仍是其余单字 → 其余词语。
 -- 3 码：至少先出 5 个单字；若不足 5 个，排完可用单字后，剩余位置按原频度顺序
@@ -13,15 +14,36 @@ local function single_char(t)
   return #t <= 3
 end
 
+local learned_frequency = 5
+
+local function learn_count(cand)
+  -- rime-lua 的 Candidate 没有直接暴露 commit_count；真正的 Phrase.entry 才有。
+  if type(cand.to_phrase) ~= "function" then return nil end
+  local ok, phrase = pcall(cand.to_phrase, cand)
+  if not ok or phrase == nil then return nil end
+  local ok2, entry = pcall(function() return phrase.entry end)
+  if not ok2 or entry == nil then return nil end
+  local ok3, count = pcall(function() return entry.commit_count end)
+  if ok3 and type(count) == "number" then return count end
+  return nil
+end
+
 local function selfmade(cand)
   -- Candidate.type 在 rime-lua 里可能是表对象；除了比较类型名，还按注释标记和
   -- zrm_sanzi 的 math.huge quality 识别。置顶词注释带 📌，自动记忆词注释带 ☯。
   local ty = cand.type
-  if ty == "user_phrase" or ty == "pinned" then return true end
+  if ty == "pinned" then return true end
   local cm = cand.comment or ""
   if cm:find("\240\159\147\140", 1, true) ~= nil then return true end -- 📌
-  if cm:find("\226\152\175", 1, true) ~= nil then return true end -- ☯
   if cand.quality == math.huge then return true end
+  -- user_phrase 是自造三字词等显式词；user_table 才是 Rime 自动记忆的历史词。
+  if ty == "user_phrase" then return true end
+  if ty == "user_table" then
+    local count = learn_count(cand)
+    if count ~= nil then return count > learned_frequency end
+    -- 极旧 rime-lua 未暴露 entry 时保留原判断。
+    return cm:find("\226\152\175", 1, true) ~= nil
+  end
   return false
 end
 
