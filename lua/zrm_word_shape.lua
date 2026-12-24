@@ -1,14 +1,16 @@
--- 词语形码：按「码长分层」显示/定位（2026-12-18）。
---   两字词：4 码全双拼 + 首末主形（5 码只取首形，6 码取首末形）。
---   四字词：4 码全声母 + 首末主形（5 码只取首形，6 码取首末形）。
---   三字词：6 码全双拼，不再叠形码（7/8 码已改归四字全双拼）。
---   七码以上：全双拼，奇数长度末字为声母；不出形码。
---   打满形码且命中字典词时，精确匹配排最前、自造词沉底；
---   若没有精确匹配（含造词场景），自造词保持原位，不会被藏到末尾。
+-- 词语首末辅助码（2026-12-24）。单引号 ' 不再快选第三候选，改为辅助码标识符。
+--   打完整词语编码后按 '：显示该码下的词语，并提示首末辅助码（词语首字、末字
+--   主形码的首字母，沿用旧版 zrm_word_shape 的 char_shape 口径）。
+--   code'      → 全部候选词语，注释显示两位首末辅助码
+--   code'X     → 只留首字辅助码为 X 的词语，注释显示尚缺的末字辅助码
+--   code'XY    → 首字=X、末字=Y 的精确词语。
+--   code'XY... → 前两位仍按辅助码处理；再按第三个字母时由 word_shape_processor
+--               把已选定的首词上屏、清空状态，这第三个字母起作为下一个新词编码继续输入。
+-- 只处理真实的词（2字及以上、非 sentence），不吃单字、标点或普通无引号输入。
 local shape = require("zrm_shape")
+local abbrev = require("zrm_abbrev")
+local state = require("zrm_word_shape_state")
 local char_shape = {}
--- 按码排序遍历，避免 pairs() 的随机顺序在同一个字有多个形码时选到容错码，
--- 让“首末形码”精确匹配的判定不稳定（2026-12-15：加入 grammar 后暴露）。
 local shape_codes = {}
 for code in pairs(shape) do shape_codes[#shape_codes + 1] = code end
 table.sort(shape_codes)
@@ -24,7 +26,7 @@ local function chars_of(s)
   return t
 end
 
-local function shape2(text)
+local function aux2(text)
   local cs = chars_of(text)
   if #cs < 2 then return nil end
   local a = char_shape[cs[1]]
@@ -33,67 +35,51 @@ local function shape2(text)
   return a:sub(1, 1) .. b:sub(1, 1)
 end
 
--- 只有两字词和四字词的 4 码码位接「首末主形」；三字词不猜形码。
-local function shape_base(text)
-  local cnt = utf8.len(text) or 0
-  if cnt == 2 or cnt == 4 then return 4 end
-  return nil
-end
-
-local function emit(cand, rest)
+local function append_comment(cand, rest)
   local cm = cand.comment or ""
-  local newcm = cm
-  if rest and rest ~= "" then
-    newcm = (cm ~= "" and (cm .. " ") or "") .. rest
-  end
-  yield(ShadowCandidate(cand, cand.type, cand.text, newcm, cand.preedit))
+  if rest == "" then return cm end
+  return (cm ~= "" and (cm .. " ") or "") .. rest
 end
 
 local function filter(input, env)
   local ctx = env.engine.context
-  local typed = ctx.input
-  local n = #typed
-  if n < 4 or ctx:get_option("shape_mode") then
+  local typed = ctx.input or ""
+  local base = typed:match("^([a-z][a-z]+)'$")
+  if not base then
     for cand in input:iter() do yield(cand) end
     return
   end
-  local items = {}
+  -- 辅助码字母不进入 ctx.input（避免 Rime 只给已学用户词），由 processor 维护。
+  local suffix = ""
+  if state.active and state.base == base then
+    suffix = state.suffix or ""
+  elseif state.active then
+    state.active, state.base, state.suffix = false, "", ""
+  end
+  local want = suffix:lower()
+  local prefix_end = #typed
+  local low_kept = 0
   for cand in input:iter() do
+    local ty = tostring(cand.type)
     local text = cand.text or ""
-    local base = shape_base(text)
-    local sh = base and shape2(text)
-    local kind = "rest"
-    local rest = nil
-    if sh and n == base then
-      rest = sh
-    elseif sh and n > base then
-      local shaped = typed:sub(base + 1)
-      if sh:sub(1, #shaped) == shaped then
-        kind = "exact"
-        rest = sh:sub(#shaped + 1)
+    local nchar = utf8.len(text) or 0
+    local sh = (ty ~= "sentence" and ty ~= "settings" and nchar >= 2) and aux2(text) or nil
+    -- 只接受覆盖“词码 + 单引号”的整词，不要把前缀 residue 或跨段整句混进来。
+    if sh and (cand._end or -1) == prefix_end and (cand._start or 0) == 0
+       and (want == "" or sh:sub(1, #want) == want) then
+      local keep = true
+      if abbrev.is_low_frequency(text, base, cand.quality) then
+        if low_kept >= 2 then keep = false else low_kept = low_kept + 1 end
       end
-    end
-    if kind == "rest" and cand.type == "user_phrase" and n >= 5 then
-      kind = "user"
-    end
-    table.insert(items, { cand = cand, kind = kind, rest = rest })
-  end
-  local has_exact = false
-  for _, it in ipairs(items) do
-    if it.kind == "exact" then has_exact = true break end
-  end
-  for _, it in ipairs(items) do
-    if it.kind == "exact" then emit(it.cand, it.rest) end
-  end
-  for _, it in ipairs(items) do
-    if it.kind == "rest" then
-      if it.rest then emit(it.cand, it.rest) else yield(it.cand) end
-    end
-  end
-  for _, it in ipairs(items) do
-    if it.kind == "user" then
-      if has_exact then yield(it.cand) else emit(it.cand, it.rest) end
+      if keep then
+        local rest = sh:sub(#want + 1)
+        local cc = Candidate(ty, 0, #typed, text, append_comment(cand, rest))
+        cc.quality = cand.quality or 0
+        cc.preedit = typed .. suffix
+        yield(cc)
+      end
     end
   end
 end
+
 return filter

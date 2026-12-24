@@ -35,6 +35,7 @@ engine:
     - ascii_composer
     - recognizer
     - key_binder
+    - lua_processor@word_shape_processor
     - speller
     - lua_processor@pin_processor
     - lua_processor@shape_processor
@@ -64,6 +65,7 @@ engine:
     - lua_filter@one_code
     - lua_filter@charset
     - lua_filter@pin_filter
+    - lua_filter@word_shape
     - lua_filter@mode_display
     - lua_filter@blacklist
     - lua_filter@no_initials
@@ -73,7 +75,7 @@ engine:
     - uniquifier
 
 speller:
-  alphabet: "abcdefghijklmnopqrstuvwxyz/"
+  alphabet: "abcdefghijklmnopqrstuvwxyz/'"
   initials: "abcdefghijklmnopqrstuvwxyz"
   delimiter: " '"
   max_code_length: 40
@@ -152,7 +154,6 @@ punctuator:
 key_binder:
   bindings:
     - { when: has_menu, accept: semicolon, send: 2 }
-    - { when: has_menu, accept: apostrophe, send: 3 }
     - { when: has_menu, accept: bracketleft, send: Page_Up }
     - { when: has_menu, accept: bracketright, send: Page_Down }
     - { when: composing, accept: comma, send: Left }

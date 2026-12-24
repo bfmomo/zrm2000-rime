@@ -2,44 +2,7 @@
 --   单声母词语 = 每字只取一声母的词：2字双声母、3字三声母、4字全声母、
 --   5字以上前三末一，以及由单声母单字拼出来的整句候选。
 --   双拼词、单字候选不动。4 码及以内仍按原有按码长分层规则显示。
-local pinyin = require("zrm_pinyin")
-
-local function chars_of(s)
-  local t = {}
-  for _, c in utf8.codes(s) do t[#t + 1] = utf8.char(c) end
-  return t
-end
-
-local function is_han(ch)
-  local c = utf8.codepoint(ch)
-  return c >= 0x4e00 and c <= 0x9fff
-end
-
-local function initials_of(text)
-  local cs = chars_of(text)
-  local out = {}
-  for _, ch in ipairs(cs) do
-    if not is_han(ch) then return nil end
-    local py = pinyin[ch]
-    if not py or #py < 2 then return nil end
-    out[#out + 1] = py:sub(1, 1)
-  end
-  return table.concat(out), #cs
-end
-
-local function is_initial_code(text, code)
-  local n = utf8.len(text)
-  if not n or n < 2 then return false end
-  local ini, m = initials_of(text)
-  if not ini then return false end
-  code = code:gsub("%s+", "")
-  if code == ini then return true end
-  -- 5字及以上“前三末一”的 4 码简码
-  if n >= 5 and #code == 4 and code == ini:sub(1, 3) .. ini:sub(-1) then
-    return true
-  end
-  return false
-end
+local abbrev = require("zrm_abbrev")
 
 local mem = nil
 local function fallback(typed, env)
@@ -63,7 +26,21 @@ local function filter(input, env)
   local letters = typed:match("^[a-z]+$") ~= nil
   local mid = (env.engine.context.caret_pos or n) < n
   if n <= 3 then
-    for cand in input:iter() do yield(cand) end
+    -- 低价值纯简拼别名最多留 Rime 原始频度最高的前2个。
+    local low_kept = 0
+    for cand in input:iter() do
+      local text = cand.text or ""
+      local code = (cand.preedit or ""):gsub("%s+", "")
+      if code == "" then code = typed end
+      if abbrev.is_low_frequency(text, code, cand.quality) then
+        if low_kept < 2 then
+          low_kept = low_kept + 1
+          yield(cand)
+        end
+      else
+        yield(cand)
+      end
+    end
     return
   end
   local segs0 = env.engine.context.composition:toSegmentation():get_segments()
@@ -73,6 +50,7 @@ local function filter(input, env)
     if st == "kSelected" or st == "kConfirmed" then has_sel0 = true end
   end
   local kept = {}
+  local low_abbrev_kept = 0
   for cand in input:iter() do
     local text = cand.text or ""
     local code = (cand.preedit or ""):gsub("%s+", "")
@@ -104,7 +82,7 @@ local function filter(input, env)
       -- 4 码：只留双拼双字词 + 单字（2码或完整4码单字），不要 双拼+简拼混合 的多字词（词内科/警察学校…）
       local ok4 = (nchar == 2 and span == 4) or (nchar == 1 and (span == 2 or span == n))
       if has_sel0 and nchar == 1 and span >= 3 then ok4 = true end
-      if not ok4 and code ~= "" and is_initial_code(text, code) then ok4 = true end  -- 纯简拼（如 中华武术/市场经济）放行
+      if not ok4 and code ~= "" and abbrev.is_initial_code(text, code) then ok4 = true end  -- 纯简拼（如 中华武术/市场经济）放行
       if tostring(cand.type) == "pinned" or tostring(cand.type) == "user_phrase" then ok4 = true end  -- 置顶词/自造词放行
       if nchar == 0 or not ok4 then drop = true end
     elseif n > 4 and letters and not mid then
@@ -114,9 +92,13 @@ local function filter(input, env)
       if nchar == 0 or not oklen then
         drop = true
       end
-      if not drop and code ~= "" and is_initial_code(text, code) then
+      if not drop and code ~= "" and abbrev.is_initial_code(text, code) then
         drop = true  -- 单声母词语（兜底）
       end
+    end
+    if not drop and abbrev.is_low_frequency(text, code, cand.quality) then
+      -- 正常的双拼词/单字/置顶词不限；只给低频纯简拼别名留2个名额。
+      if low_abbrev_kept >= 2 then drop = true else low_abbrev_kept = low_abbrev_kept + 1 end
     end
     if not drop then kept[#kept + 1] = cand end
   end

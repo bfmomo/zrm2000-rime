@@ -13,6 +13,7 @@ append_single = require("zrm_append_single")
 one_code = require("zrm_one_code")
 quick_hint = require("zrm_quick_hint")
 word_shape = require("zrm_word_shape")
+word_shape_processor = require("zrm_word_shape_processor")
 no_initials = require("zrm_no_initials")
 blacklist = require("zrm_blacklist")
 pin_processor = require("zrm_pin").pin_processor

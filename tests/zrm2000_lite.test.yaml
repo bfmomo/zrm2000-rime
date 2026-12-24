@@ -130,6 +130,47 @@ deploy:
         assert: eq(cand[1].text, "减半") and eq(cand[2].text, "界面布局") and eq(cand[4].text, "兼")
       - send: yijy   # 反馈例②：已经原始权重502755，绝不能被权重39的镱等生僻字压后
         assert: eq(cand[1].text, "已经") and eq(cand[2].text, "一经") and has("镱")
+      # 2026-12-24：低频纯简拼别名每屏最多2个（full 另保留真实全双拼低频词“蚌珠”）。
+      # 先做只读断言，再测试提交，避免共享 userdb 的学习改变后面原始排序。
+      - send: bhvu
+        assert: eq(#cand, 5) and eq(cand[1].text, "帮助") and eq(cand[2].text, "帮主") and eq(cand[3].text, "绑住") and eq(cand[4].text, "不坏之身") and eq(cand[5].text, "变化之术") and not has("百合装饰") and not has("背后指使")
+      - send: bhvu
+        assert: string.find(cand[2].comment or "", ";", 1, true) ~= nil and string.find(cand[3].comment or "", "'", 1, true) == nil and string.find(cand[1].comment or "", "'", 1, true) == nil
+      - send: "bhvu'"
+        assert: eq(#cand, 5) and eq(cand[1].text, "帮助") and eq(cand[1].comment, "jl") and eq(cand[2].text, "帮主") and eq(cand[2].comment, "jd ;") and eq(cand[3].text, "绑住") and eq(cand[3].comment, "sr") and eq(cand[4].text, "不坏之身") and eq(cand[4].comment, "ap") and eq(cand[5].text, "变化之术") and eq(cand[5].comment, "dm") and not has("百合装饰")
+      - send: "bhvu'j"
+        assert: eq(#cand, 2) and eq(cand[1].text, "帮助") and eq(cand[1].comment, "l") and eq(cand[2].text, "帮主") and eq(cand[2].comment, "d ;")
+      - send: "bhvu'jl"
+        assert: eq(#cand, 1) and eq(cand[1].text, "帮助") and eq(cand[1].comment or "", "")
+      - send: "bhvu'jd"
+        assert: eq(#cand, 1) and eq(cand[1].text, "帮主")
+      - send: "bhvu'sr"
+        assert: eq(#cand, 1) and eq(cand[1].text, "绑住")
+      - send: "bhvu'zz"
+        assert: eq(#cand, 0)
+      - send: "bhvu'jl{BackSpace}"
+        assert: eq((preedit or ""):gsub("%s+", ""), "bhvu'j") and eq(#cand, 2) and eq(cand[1].text, "帮助") and eq(cand[1].comment, "l") and eq(cand[2].text, "帮主") and eq(cand[2].comment, "d ;")
+      - send: "bhvu'jl{Escape}"
+        assert: eq(#cand, 0) and (preedit == nil or (preedit or ""):gsub("%s+", "") == "")
+      - send: "bhvu'j;"
+        assert: eq(commit, "帮主")
+      - send: "bhvu'j2"
+        assert: eq(commit, "帮主")
+      # 分号仍是第二候选快选；单引号不再是快选，而是辅助码标识符。
+      - send: "bhvu;"
+        assert: eq(commit, "帮主")
+      - send: "bhvu'jl "
+        assert: eq(commit, "帮助")
+      - send: "bhvu'jlde"
+        assert: eq(commit, "帮助") and eq((preedit or ""):gsub("%s+", ""), "de") and eq(cand[1].text, "的") and eq(cand[4].text, "第二")
+      - send: "bhvu'jdde"
+        assert: eq(commit, "帮主") and eq((preedit or ""):gsub("%s+", ""), "de") and eq(cand[1].text, "的")
+      - send: "bhvu'jlde "
+        assert: eq(commit, "帮助的")
+      - send: "bhvu'jlde2"
+        assert: eq(commit, "帮助地")
+      - send: "bhvu'srde "
+        assert: eq(commit, "绑住的")
       - send: jixxmm
         assert: has("机械")
       - send: jijxmm

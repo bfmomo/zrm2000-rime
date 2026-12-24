@@ -1,7 +1,7 @@
 {
   "product": "zrm2000-rime",
-  "version": "1.5.2",
-  "released": "2026-12-23",
+  "version": "1.5.3",
+  "released": "2026-12-24",
   "weasel_tsf": "0.18.0.0",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
@@ -11,5 +11,5 @@
     "weaselx64.dll",
     "weasel.dll"
   ],
-  "notes": "1.5.2 修订(2026-12-24)：修复高频词被生僻单字压后——2/4码恢复 Rime 原始频度排序（yijy→已经、jmbj→减半、de→…第二、xdyy→相应、jixx→机械、急）；显式自造词/置顶词/高频记忆词(>5)最多3个保底前置；3码规则不变。TSF 修复 Firefox 空/裁剪 extent 时候选条不刷新/消失。Win7 主题与活动方案已修复。1.5.1: 修复安装 IPC exception 与删词/造词问题。"
+  "notes": "1.5.3（2026-12-24）：低频纯简拼候选每屏最多2个，列表更短；取消单引号第三候选快选（分号第二候选保留），单引号改为词语首末辅助码：bhvu' 显示 jl/jd/sr…，输1位筛首字形码、输2位精确匹配首末形码，满2位后继续打字母自动上屏首词并作为下一词编码（bhvu'jlde → 帮助 + de…）。含1.5.2 TSF Firefox 修复与2/4码 Rime 真实频度排序。"
 }

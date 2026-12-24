@@ -305,7 +305,7 @@ a{color:#1467c6}
 <ul>
 <li><strong>上行（候选预览行）</strong>：当前高亮候选 + <code>_</code> 光标，楷体大字。例如 <code>字简 机械_</code>。</li>
 <li><strong>下行</strong>：<code>当前编码│1 候选 2 候选 …</code>，编码与编号、候选同一行。</li>
-<li><strong>空格 / 数字</strong>：选中的候选<strong>立刻上屏</strong>；第 1 候选按空格直接上屏，<code>;</code> 第 2 候选、<code>'</code> 第 3 候选也直接上屏。</li>
+<li><strong>空格 / 数字</strong>：选中的候选<strong>立刻上屏</strong>；第 1 候选按空格直接上屏，第 2 候选也可按 <code>;</code> 直接上屏。<code>'</code> 不再是第三候选快选，改为词语辅助码标识（见下）。</li>
 <li><strong><code>,</code> / <code>.</code> 候选缓冲切字</strong>：在候选列表里上一个 / 下一个移动高亮（原自然码的 ←→）；移好后再空格或数字选它。</li>
 <li><strong><code>[</code> 向左切码</strong>：编码内光标左移一码，候选改为该前缀的候选（原自然码的 ←）。</li>
 <li>翻页：<code>-</code> 上一页、<code>]</code> / <code>=</code> 下一页（PageUp / PageDown 也可以）。</li>
@@ -316,6 +316,16 @@ a{color:#1467c6}
 </div>
 
 <div class="sec">
+<h3>单引号 <code>'</code>：词语首末辅助码与续打下一词</h3>
+<ul>
+<li><strong><code>'</code> 不再是第 3 候选快选键</strong>。第 2 候选仍可用 <code>;</code> 快选；<code>'</code> 在组字时专用于词语首末辅助码。</li>
+<li><strong>只看辅助码提示</strong>：打完词语编码后按 <code>'</code>，候选注释显示该词的首字、末字主形码首字母。例如 <code>bhvu'</code>：<code>帮助 [jl]</code>、<code>帮主 [jd]</code>、<code>绑住 [sr]</code>、<code>不坏之身 [ap]</code>、<code>变化之术 [dm]</code>。</li>
+<li><strong>只输第 1 位＝首字辅助码</strong>：<code>bhvu'j</code> 只留首字辅码为 <code>j</code> 的“帮助、帮主”，注释提示还缺的末字码 <code>l</code> / <code>d</code>。</li>
+<li><strong>输第 2 位＝末字辅助码</strong>：<code>bhvu'jl</code> → 只留“帮助”；<code>bhvu'jd</code> → “帮主”；<code>bhvu'sr</code> → “绑住”。空格、回车或数字正常上屏；Backspace 逐位删除辅助码，Esc 取消，无效组合不会凑出候选。</li>
+<li><strong>超过两位＝开始输入下一词</strong>：首末辅助码输满 2 位后再按小写字母，自动把当前选中的首词上屏，并把这一字母作为下一词编码。<code>bhvu'jlde</code> → 上屏“帮助”，余下 <code>de</code> 正常显示“的、地、得、第二…”；再按空格输出“帮助的”，按 <code>2</code> 输出“帮助地”。<code>bhvu'srde </code> → “绑住的”。可继续组词成句，不留引号或辅助码残码。</li>
+<li>辅助码取词语<strong>首字和末字主形码的首字母</strong>，只用于整词候选，不改变词语本身的编码，也不把辅助码写进词库；单字重码仍用原来的“双拼 + 形码”。辅助码状态与用户调频独立，已学同码词不会遮住其它词。</li>
+<li><strong>低频纯简拼最多 2 个</strong>：例如 <code>bhvu</code> 除“帮助、帮主、绑住”等正常词外，只再保留 2 个低权重纯简拼别名（<code>不坏之身、变化之术</code>）；后面的“百合装饰、百豪之术、背后主使…”不再挤出长列表。高频词语、真实全双拼词、单字、自造词和置顶词不受影响。</li>
+</ul>
 <h2>四、常用操作</h2>
 <table>
 <thead>
@@ -330,8 +340,12 @@ a{color:#1467c6}
   <td>空格</td>
 </tr>
 <tr>
-  <td>选第 2 / 第 3 候选（直接上屏）</td>
-  <td><code>;</code> / <code>'</code></td>
+  <td>选第 2 候选（直接上屏）</td>
+  <td><code>;</code></td>
+</tr>
+<tr>
+  <td>词语首末辅助码 / 续打下一词</td>
+  <td><code>'</code>（词码后；详见上文“单引号”一节）</td>
 </tr>
 <tr>
   <td>候选缓冲切字：上一 / 下一候选</td>
@@ -439,7 +453,7 @@ a{color:#1467c6}
 </ol>
 <h3>单字与形码提示</h3>
 <ul>
-<li><strong>只打 1 码</strong>：先列<strong>单字</strong>（按频次，不再截断成 3 个）；第 1 空格上屏、第 2 <code>;</code>、第 3 <code>'</code>，更多字用数字键或翻页；词和自造词排在单字后面。</li>
+<li><strong>只打 1 码</strong>：先列<strong>单字</strong>（按频次，不再截断成 3 个）；第 1 空格上屏、第 2 <code>;</code>，更多字用数字键或翻页；<code>'</code> 已改为词语辅助码标识。</li>
 <li><strong>打 2~3 码</strong>：单字优先（<code>字优先</code> 档下）；候选后面显示该字的剩余形码。</li>
 <li><strong>词语不带形码</strong>（2026-12-20 起）：形码只用于单字选字；2 字词 4 码、3 字词 3 声母或 6 码全双拼、4 字词 4 声母/7 码/8 码全双拼、多字词 4 码前三末一或全双拼。</li>
 </ul>
@@ -568,7 +582,7 @@ a{color:#1467c6}
 
 <div class="sec">
 <h2>八、一级简码（26 个高频字）</h2>
-<p>打一个字母、再按空格就直接上屏；也想选同码的其它字时，用数字或 <code>;</code> / <code>'</code> 选。这 26 个字取自《自然码输入练习》第一节「简码字练习」，已固定排在单字母候选第一位（字典权重置顶 + lua 兜底）。</p>
+<p>打一个字母、再按空格就直接上屏；也想选同码的其它字时，用数字或 <code>;</code> 选。这 26 个字取自《自然码输入练习》第一节「简码字练习」，已固定排在单字母候选第一位（字典权重置顶 + lua 兜底）。</p>
 <p>| 键 | 字 | 键 | 字 | 键 | 字 | 键 | 字 | 键 | 字 | 键 | 字 | 键 | 字 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | <code>a</code> | 啊 | <code>b</code> | 不 |
