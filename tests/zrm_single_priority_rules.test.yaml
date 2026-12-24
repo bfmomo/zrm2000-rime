@@ -52,22 +52,36 @@ script: |
     return table.concat(out, ",")
   end
 
-  -- 普通候选不再按字数分组：Rime 原始频度顺序必须原样保留。
-  -- 真机四码：已经(权重502755)原始第一，不应被权重39的“镱”等整码生僻字压后。
+  -- 四码：先保留 Rime 原始频度前3个高频词，再把原始单字序最前的至多2个补进前5席，
+  -- 其余仍按原始频度；不是旧的“全部单字提到最前”。
   local got_yj = order("yijy", {
     c("已经", "table", "", 1.00502755), c("一经", "table", "", 1.00149765),
     c("远程教育", "table", "", 1.00113715), c("意境", "table", "", 1.00100315),
     c("镱", "table", "", 1.00000039), c("铱", "table", "", 1.00000026),
   })
-  assert(got_yj == "已经,一经,远程教育,意境,镱,铱", "yijy frequency order: " .. got_yj)
+  assert(got_yj == "已经,一经,远程教育,镱,铱,意境", "yijy bounded singles: " .. got_yj)
 
-  -- 真机四码：减半(47630)原始第一，兼/贱/賎不再被搬到它前面。
+  -- 四码：原本前3已含至少2个单字时不改原序；减半(47630)仍第一，兼/贱/賎不提前。
   local got_jm = order("jmbj", {
     c("减半", "table", "", 1.00047630), c("界面布局", "table", "", 1.00004665),
     c("兼办", "table", "", 1.00003585), c("兼", "table", "", 1.00003049),
     c("贱", "table", "", 1.00002026), c("賎", "table", "", 1.00000005),
   })
   assert(got_jm == "减半,界面布局,兼办,兼,贱,賎", "jmbj frequency order: " .. got_jm)
+
+  -- 四码：已有单字自然在前（急第2）时，不改变原始顺序；没有其它整码单字可补。
+  local got_jx = order("jixx", {
+    c("机械", "table"), c("急", "table"), c("技协", "table"), c("鸡血", "table"),
+  })
+  assert(got_jx == "机械,急,技协,鸡血", "jixx unchanged placement: " .. got_jx)
+
+  -- 四码：前3个词都是置顶/自造时，仍要保证前5席有2个单字可挑，后面按原序。
+  local got_pin_single = order("abcd", {
+    c("置顶一", "pinned"), c("置顶二", "pinned"), c("置顶三", "pinned"),
+    c("普通甲", "table"), c("甲", "table"), c("普通乙", "table"),
+    c("乙", "table"), c("丙", "table"),
+  })
+  assert(got_pin_single == "置顶一,置顶二,置顶三,甲,乙,普通甲,普通乙,丙", "pinned + singles: " .. got_pin_single)
 
   -- 二码同样保留原始频度：第二(50050)在得、德、底之间，不再被所有单字压到最后。
   local got_de = order("de", {

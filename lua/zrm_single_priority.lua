@@ -1,16 +1,20 @@
 -- 短码候选排布（2~4 码；1 码仍由 zrm_one_code 固定一级简码在首位）：
---   2/4 码：显式自造词/置顶词/高频记忆词（最多 3 个） → Rime 原始频度顺序。
---   3 码：显式自造词/置顶词/高频记忆词（最多 3 个） → 至少 5 个单字 → 原始顺序。
+--   2 码：Rime 原始频度顺序（单字/高频双声母词本就在前列）。
+--   3 码：自造词/置顶词/高频记忆词（最多 3 个） → 至少 5 个单字 → 原始顺序。
+--   4 码：自造词/置顶词/高频记忆词（最多 3 个） → 原始顺序前若干高频词
+--         → 至少 2 个整码单字进入前5席 → 其余严格保持 Rime 原始频度顺序。
+--         自造词占位 p 个时，先保留原序的 3-p 个普通候选，再补足单字，使前5席
+--         始终既有优先词，也有单字可选；只调整极少数被词语埋住的单字的位置。
 --
--- 普通候选必须保留 Rime 的原始频度顺序。table_translator 把单字、词语放在同一
--- 频度标尺上，user_dict 的学习结果也已经反映在 quality 中；再按“单字优先/词语
--- 优先”分组会把这个信号盖掉。例如四码 yijy 的“已经”权重 502755，原始首位，
--- 重新分组却会把权重 39 的“镱”等生僻整码单字全提到它前面；jmbj 的“减半”
--- （47630）也会排到“兼/贱/賎”后面。二码 de 的“第二”同样会被低频繁字压后。
--- 因此 2、4 码普通候选不再按字数分组，只保底提升显式词和高频记忆词；
--- 3 码仍保留既有的“至少先出 5 个单字”规则。
+-- 2026-12-24 1.5.4：1.5.2 恢复纯频度后，高频词首位问题解决，但 Win7 每屏只有5项，
+-- xdyy 的整码单字“翔/详/鱶”排到第11/13/14，第一页全是词语，用户报“四码不显示
+-- 单字”。不能再按旧的“全部单字提到最前”：那会让权重39的“镱/铱”等压过权重高得
+-- 多的“已经/意境”。现在只把原始单字顺序最前的至多2个补进前5席，其余词仍按原频度，
+-- 例如 xdyy → 相应、响应、现代远程教育、翔、详、想赢、相映…；
+-- yijy → 已经、一经、远程教育、镱、铱、意境、一惊…；jmbj/jixx 本来已有单字在前，
+-- 顺序不变。2 码 de 的“的、地、得、第二”自然顺序不变。调频优先仍完全透传。
 -- 自动记忆词（user_table）count<=5 不强制前置，让它按 Rime 学到的频度自然参与；
--- count>5 才进入最多 3 个的前置位。调频优先(freq_first)仍完全透传。
+-- count>5 才进入最多 3 个的前置位。
 local function single_char(t)
   local n = utf8.len(t)
   if n then return n == 1 end
@@ -73,7 +77,34 @@ local function filter(input, env)
   end
   for _, c in ipairs(top) do yield(c) end
 
-  if n == 3 then
+  if n == 4 then
+    -- 4码：前3个优先位由“自造/置顶/高频记忆词 + 原始序普通候选”占据；
+    -- 若这3个里单字不足2个，再按原始单字顺序补足。只补到前5席内，不重排其余候选。
+    local singles_visible = 0
+    for _, c in ipairs(top) do
+      if single_char(c.text or "") then singles_visible = singles_visible + 1 end
+    end
+    local lead_limit = math.max(0, 3 - #top)
+    local lead, extra = {}, {}
+    for _, c in ipairs(all) do
+      if #lead >= lead_limit then break end
+      if not taken[c] then
+        lead[#lead + 1] = c
+        taken[c] = true
+        if single_char(c.text or "") then singles_visible = singles_visible + 1 end
+      end
+    end
+    for _, c in ipairs(all) do
+      if singles_visible >= 2 then break end
+      if not taken[c] and single_char(c.text or "") then
+        extra[#extra + 1] = c
+        taken[c] = true
+        singles_visible = singles_visible + 1
+      end
+    end
+    for _, c in ipairs(lead) do yield(c) end
+    for _, c in ipairs(extra) do yield(c) end
+  elseif n == 3 then
     local singles = {}
     for _, c in ipairs(all) do
       if not taken[c] and single_char(c.text or "") then singles[#singles + 1] = c end

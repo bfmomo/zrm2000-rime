@@ -125,11 +125,11 @@ deploy:
       - send: jixx
         assert: eq(cand[1].text, "机械") and eq(cand[2].text, "急") and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "技协") and short_layout_ok()
       - send: xdyy
-        assert: eq(cand[1].text, "相应") and eq(cand[2].text, "响应") and eq(cand[3].text, "现代远程教育") and has("翔")
+        assert: eq(cand[1].text, "相应") and eq(cand[2].text, "响应") and eq(cand[3].text, "现代远程教育") and eq(cand[4].text, "翔") and eq(cand[5].text, "详") and short_layout_ok() and has("鱶")
       - send: jmbj   # 反馈例①：减半原始权重47630 > 兼3049/贱2026/賎5
-        assert: eq(cand[1].text, "减半") and eq(cand[2].text, "界面布局") and eq(cand[4].text, "兼")
+        assert: eq(cand[1].text, "减半") and eq(cand[2].text, "界面布局") and eq(cand[4].text, "兼") and eq(cand[5].text, "贱") and short_layout_ok()
       - send: yijy   # 反馈例②：已经原始权重502755，绝不能被权重39的镱等生僻字压后
-        assert: eq(cand[1].text, "已经") and eq(cand[2].text, "一经") and has("镱")
+        assert: eq(cand[1].text, "已经") and eq(cand[2].text, "一经") and eq(cand[3].text, "远程教育") and eq(cand[4].text, "镱") and eq(cand[5].text, "铱") and short_layout_ok()
       # 2026-12-24：低频纯简拼别名每屏最多2个（full 另保留真实全双拼低频词“蚌珠”）。
       # 先做只读断言，再测试提交，避免共享 userdb 的学习改变后面原始排序。
       - send: bhvu
