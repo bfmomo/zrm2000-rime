@@ -1,3 +1,10 @@
+## 1.5.6（2026-12-24）— Win7安装器热修：兼容系统自带PowerShell 2.0；界面组件替换失败不再中断整套安装
+- **现象**：1.5.4/1.5.5的Win7专用包在真实Win7上运行后仍显示原繁体托盘菜单、新排序/简拼修复均未生效，重启后不能切换中文。原因是1.5.4加入的简体界面/方案清理段位于TSF与Lua安装之前：其中使用了仅PowerShell 3.0+才支持的 `Get-ChildItem -File`，而Win7 SP1默认是PowerShell 2.0；在脚本 `$ErrorActionPreference='Stop'` 下该段一旦报错就跳到最外层catch，后面的TSF注册、28个Lua文件、配置复制和全新部署全被跳过。官方安装的旧服务/菜单仍在，故界面与功能都像没装。
+- **Win7安装脚本重写兼容**：简体界面与方案清理段全部改为PowerShell 2.0可用写法（`Get-ChildItem ... | Where-Object { -not $_.PSIsContainer }`，去掉PS3+表达式赋值等），并通过Windows PowerShell解析器及`-DryRun`演练。此段成为**非致命增强**：任何界面/清理异常只记WARNING，绝不再阻断TSF、Lua、配置等主安装。
+- **界面exe可靠替换**：`WeaselServer.exe` / `WeaselDeployer.exe`替换前循环停止残留进程，最多4轮重试、每轮SHA-256核对，必要时先把占用中的旧文件改名 `.zrm-old` 再写新文件，失败则还原旧文件。若连改名也被锁，自动把新exe暂存在安装目录 `zrm-ui-new` 并写入 `PendingFileRenameOperations`，由Windows下次启动时替换；状态记在 `%APPDATA%\zrm-win7-ui-status.txt`（`OK`或`SCHEDULED_REBOOT`）。
+- **可诊断、不假成功**：NSIS现检查setup.ps1退出码。退出码1显示红色“安装未完成”并保留 `%TEMP%\zrm2000-win7-setup-*.log`路径；退出码2显示“主程序/TSF/Lua已处理，但简体界面或方案整理未全部完成，请先重启再运行一次安装包”，不再静默装完假象。脚本仍使用官方0.14.3 x86引擎目录与已验证的简体x86文件，1.5.5的新Lua修复一并包含。
+- 主包 `WeaselServer.exe` x64 重编为 ZRM_VERSION 1.5.6（1,395,200 B，SHA-256 `3b07098a8fa4be2b02e435dbe6ca03e615065e0f381eb8f6578511462fdcae20`）；Win7包继续简体化官方0.14.3 x86。保留1.5.5造词切分态隐藏简拼/顽不残留yy，1.5.4四码单字可见、Win7简体菜单、两版安装包禁带自造词。
+
 ## 1.5.5（2026-12-24）— 修复造词/切码中间态冒出三、四声母简拼；选中“顽”不再残留 yy
 - **复现**：在组字输入中把光标移到编码中间（`wjy‸di` / `wjyy‸di`，右侧 di 尚待处理），Rime 只按光标左段出候选。1.5.0–1.5.4 的 `zrm_no_initials` 遇到 `mid` 就原样透传：`wjy` 左段冒出“万金油、我建议、我就要”等三声母简拼词；`wjyy` 左段冒出“武警医院、外接音源、外教英语、外界原因、文静优雅…”等四声母简拼词。造词/切码时这些缩写会误当单字选择。
 - **修复**：`lua/zrm_no_initials.lua` 只在**尚未选字的纯光标切分态**（`caret_pos>=3`、光标在中间、无 kSelected/kConfirmed）启用新规则：凡多字候选且完整编码＝各字读音首码（`zrm_abbrev.is_initial_code`），无论权重全部隐藏；真实全双拼词、正常整码单字保留。实测先读候选：`wjydi` 光标在 wjy|di → 只剩 弯、腕、顽、脘、脕、魭（full 另保留真实全拼词“尾迹云”）；`wjyydi` 光标在 wjyy|di → 只剩 万应、顽、魭（full 另有“万英”）；已无任何三/四声母简拼。已有缓冲字的正常造词仍走原逻辑，原有崔→淑→其、胎架、补形码等回归全通过。
