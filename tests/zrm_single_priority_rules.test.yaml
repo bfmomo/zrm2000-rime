@@ -35,28 +35,72 @@ script: |
     return table.concat(out, ",")
   end
 
-  -- 4码：≤5 的自动记忆词按普通词语；>5 才占前置记忆位；☯ 句子不算记忆词。
-  local got = order("abcd", {
-    c("低记", "user_table", " ☯ ", 1.53, 5),
-    c("飞", "table"), c("风", "table"),
-    c("早到", "table"),
+  local function order_freq(input, cands)
+    local iter = function()
+      local i = 0
+      return function() i = i + 1; return cands[i] end
+    end
+    local ctx = { input = input, get_option = function(self, name) return name == "freq_first" end }
+    local co = coroutine.create(function() filter({ iter = iter }, { engine = { context = ctx } }) end)
+    local out = {}
+    while true do
+      local ok2, v = coroutine.resume(co)
+      assert(ok2, tostring(v))
+      if coroutine.status(co) == "dead" then break end
+      out[#out + 1] = v.text
+    end
+    return table.concat(out, ",")
+  end
+
+  -- 普通候选不再按字数分组：Rime 原始频度顺序必须原样保留。
+  -- 真机四码：已经(权重502755)原始第一，不应被权重39的“镱”等整码生僻字压后。
+  local got_yj = order("yijy", {
+    c("已经", "table", "", 1.00502755), c("一经", "table", "", 1.00149765),
+    c("远程教育", "table", "", 1.00113715), c("意境", "table", "", 1.00100315),
+    c("镱", "table", "", 1.00000039), c("铱", "table", "", 1.00000026),
+  })
+  assert(got_yj == "已经,一经,远程教育,意境,镱,铱", "yijy frequency order: " .. got_yj)
+
+  -- 真机四码：减半(47630)原始第一，兼/贱/賎不再被搬到它前面。
+  local got_jm = order("jmbj", {
+    c("减半", "table", "", 1.00047630), c("界面布局", "table", "", 1.00004665),
+    c("兼办", "table", "", 1.00003585), c("兼", "table", "", 1.00003049),
+    c("贱", "table", "", 1.00002026), c("賎", "table", "", 1.00000005),
+  })
+  assert(got_jm == "减半,界面布局,兼办,兼,贱,賎", "jmbj frequency order: " .. got_jm)
+
+  -- 二码同样保留原始频度：第二(50050)在得、德、底之间，不再被所有单字压到最后。
+  local got_de = order("de", {
+    c("的", "table"), c("地", "table"), c("得", "table"), c("第二", "table"),
+    c("德", "table"), c("底", "table"),
+  })
+  assert(got_de == "的,地,得,第二,德,底", "2code frequency order: " .. got_de)
+
+  -- 显式自造词、置顶词、质量无穷大的 sanzi 词仍保底前置；<=5 的自动记忆词不强制前置。
+  local got_top = order("abcd", {
+    c("普通甲", "table"), c("普通乙", "table"),
     c("高记", "user_table", " ☯ ", 1.60, 6),
-  })
-  assert(got == "高记,飞,风,低记,早到", "4code learned threshold: " .. got)
-
-  local got_sentence = order("abcd", {
-    c("在在在在", "sentence", " ☯ ", 0.0),
-    c("贼", "table"), c("蠈", "table"), c("早在", "table"),
-  })
-  assert(got_sentence == "贼,蠈,在在在在,早在", "sentence not learned word: " .. got_sentence)
-
-  -- 3码：≤5 的自动记忆词不占前3，放在前5单字之后按原频度顺序；>5 保留前置。
-  local got3 = order("abc", {
+    c("普通丙", "table"),
+    c("置顶", "pinned", " 📌 ", 1.0),
     c("低记", "user_table", " ☯ ", 1.53, 5),
-    c("甲", "table"), c("乙", "table"), c("丙", "table"), c("丁", "table"), c("戊", "table"),
-    c("普通", "table"), c("高记", "user_table", " ☯ ", 1.60, 6),
+    c("自造", "user_phrase", "", math.huge),
+    c("其余", "table"),
   })
-  assert(got3 == "高记,甲,乙,丙,丁,戊,低记,普通", "3code learned threshold: " .. got3)
+  assert(got_top == "高记,置顶,自造,普通甲,普通乙,普通丙,低记,其余", "explicit promotion max3: " .. got_top)
+
+  -- 整句（sentence/☯）不是自动记忆词；普通 count<=5 的词按原始位置参与，不插队。
+  local got_sentence = order("abcd", {
+    c("低记", "user_table", " ☯ ", 1.53, 5),
+    c("贼", "table"), c("蠈", "table"), c("早在", "table"),
+    c("在在在在", "sentence", " ☯ ", 0.0),
+  })
+  assert(got_sentence == "低记,贼,蠈,早在,在在在在", "sentence/raw order: " .. got_sentence)
+
+  -- 调频优先模式完全透传（即使有高频记忆词也不改 Rime 给的顺序）。
+  local got_freq = order_freq("abcd", {
+    c("甲", "table"), c("高记", "user_table", " ☯ ", 1.60, 6), c("乙", "table"),
+  })
+  assert(got_freq == "甲,高记,乙", "freq_first passthrough: " .. got_freq)
 
   _G.yield = old_yield
   function learned_rule_tests_passed() return true end

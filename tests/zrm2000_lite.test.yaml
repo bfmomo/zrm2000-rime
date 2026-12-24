@@ -123,9 +123,13 @@ deploy:
       - send: uitibr
         assert: cand[1].text ~= "实体"
       - send: jixx
-        assert: eq(cand[1].text, "急") and eq(utf8.len(cand[1].text), 1) and eq(cand[2].text, "机械") and short_layout_ok()
+        assert: eq(cand[1].text, "机械") and eq(cand[2].text, "急") and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "技协") and short_layout_ok()
       - send: xdyy
-        assert: eq(cand[1].text, "翔") and eq(cand[2].text, "详") and eq(cand[3].text, "鱶") and eq(cand[4].text, "相应") and eq(cand[5].text, "响应") and eq(cand[6].text, "现代远程教育")
+        assert: eq(cand[1].text, "相应") and eq(cand[2].text, "响应") and eq(cand[3].text, "现代远程教育") and has("翔")
+      - send: jmbj   # 反馈例①：减半原始权重47630 > 兼3049/贱2026/賎5
+        assert: eq(cand[1].text, "减半") and eq(cand[2].text, "界面布局") and eq(cand[4].text, "兼")
+      - send: yijy   # 反馈例②：已经原始权重502755，绝不能被权重39的镱等生僻字压后
+        assert: eq(cand[1].text, "已经") and eq(cand[2].text, "一经") and has("镱")
       - send: jixxmm
         assert: has("机械")
       - send: jijxmm
@@ -165,9 +169,10 @@ deploy:
       - send: ui
         assert: has("是")
 
-      # 2码：最多两个两声母高频简码词，按与单字的频度比较排前两位；其余单字→词语
+      # 2/4码普通候选保留 Rime 频度顺序：高频词（第二/已经/减半/相应）不再被生僻单字压后。
+      # 2026-12-24 贴吧反馈：yijy 首位已经、jmbj 首位减半、de 第4第二。
       - send: de
-        assert: eq(cand[1].text, "的") and eq(cand[2].text, "地") and eq(cand[3].text, "得") and cand[4].text ~= "第二"
+        assert: eq(cand[1].text, "的") and eq(cand[2].text, "地") and eq(cand[3].text, "得") and eq(cand[4].text, "第二")
       - send: ni
         assert: eq(cand[1].text, "你") and eq(cand[2].text, "年初") and eq(cand[3].text, "呢")
       - send: ji
@@ -177,15 +182,15 @@ deploy:
 
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
-        assert: eq(commit, "急")
-      - send: "jixx2"
         assert: eq(commit, "机械")
+      - send: "jixx2"
+        assert: eq(commit, "急")
       - send: "jixx4"
         assert: eq(commit, "鸡血")
       - send: jiy
         assert: eq(cand[1].text, "期") and eq(cand[2].text, "记") and eq(cand[3].text, "鸡") and eq(cand[4].text, "计") and eq(cand[5].text, "肌") and eq(cand[6].text, "检察院") and eq(utf8.len(cand[5].text), 1) and eq(utf8.len(cand[6].text), 3)
       - send: "jixx!"
-        assert: eq(commit, "急！")
+        assert: eq(commit, "鸡血！")
       - send: "debu{Down} "
         assert: eq(commit, "第二百二十")
 

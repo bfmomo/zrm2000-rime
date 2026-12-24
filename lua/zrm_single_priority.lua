@@ -1,13 +1,16 @@
 -- 短码候选排布（2~4 码；1 码仍由 zrm_one_code 固定一级简码在首位）：
---   自造词/置顶词/高频记忆词（最多 3 个） → 单字 → 普通词语。
---   自动记忆词（user_table）的 commit_count 不大于 5 时不占前置记忆位，按普通词语处理。
--- 2 码：前两位按“单字与两声母高频简码词的频度”比较（Rime 原始 quality 顺序，
---       最多两个词语进入前两位）；其后仍是其余单字 → 其余词语。
--- 3 码：至少先出 5 个单字；若不足 5 个，排完可用单字后，剩余位置按原频度顺序
---        （Rime 给出的原始顺序）排列，其他单字和普通词语一起按频度竞争。
--- 4 码：只保留与完整四码匹配的单字（已从翻译器去掉只吃前两码/后两码的 append_single）；
---       全部整码单字之后才是词语。
--- 调频优先(freq_first)时保持原有顺序，不改用户的调频习惯。
+--   2/4 码：显式自造词/置顶词/高频记忆词（最多 3 个） → Rime 原始频度顺序。
+--   3 码：显式自造词/置顶词/高频记忆词（最多 3 个） → 至少 5 个单字 → 原始顺序。
+--
+-- 普通候选必须保留 Rime 的原始频度顺序。table_translator 把单字、词语放在同一
+-- 频度标尺上，user_dict 的学习结果也已经反映在 quality 中；再按“单字优先/词语
+-- 优先”分组会把这个信号盖掉。例如四码 yijy 的“已经”权重 502755，原始首位，
+-- 重新分组却会把权重 39 的“镱”等生僻整码单字全提到它前面；jmbj 的“减半”
+-- （47630）也会排到“兼/贱/賎”后面。二码 de 的“第二”同样会被低频繁字压后。
+-- 因此 2、4 码普通候选不再按字数分组，只保底提升显式词和高频记忆词；
+-- 3 码仍保留既有的“至少先出 5 个单字”规则。
+-- 自动记忆词（user_table）count<=5 不强制前置，让它按 Rime 学到的频度自然参与；
+-- count>5 才进入最多 3 个的前置位。调频优先(freq_first)仍完全透传。
 local function single_char(t)
   local n = utf8.len(t)
   if n then return n == 1 end
@@ -59,25 +62,7 @@ local function filter(input, env)
   local all = {}
   for cand in input:iter() do all[#all + 1] = cand end
 
-  -- 2 码：Rime 原始顺序已按频度排好。只取最前 2 个（最多两个两声母简码词）
-  -- 与单字比较频度、排在前两位；其余仍按单字 → 词语。
-  if n == 2 then
-    local front_n = math.min(2, #all)
-    local used = {}
-    for i = 1, front_n do
-      used[all[i]] = true
-      yield(all[i])
-    end
-    for _, c in ipairs(all) do
-      if not used[c] and single_char(c.text or "") then yield(c) end
-    end
-    for _, c in ipairs(all) do
-      if not used[c] and not single_char(c.text or "") then yield(c) end
-    end
-    return
-  end
-
-  -- 最前面的自造词/置顶词/记忆词，最多 3 个（单字类型的置顶词也算）。
+  -- 显式自造词、置顶词、高频记忆词最多提升 3 个；其余完全沿用 Rime 的频度顺序。
   local top, taken = {}, {}
   for _, c in ipairs(all) do
     if #top >= 3 then break end
@@ -86,23 +71,20 @@ local function filter(input, env)
       taken[c] = true
     end
   end
-
-  -- 后面的单字：2 码全部；3 码先取至少 5 个（按照原候选顺序）；4 码全部整码单字。
-  local singles = {}
-  for _, c in ipairs(all) do
-    if not taken[c] and single_char(c.text or "") then singles[#singles + 1] = c end
-  end
-  local limit = (n == 3) and math.min(5, #singles) or #singles
-  local front_singles = {}
-  for i = 1, limit do
-    front_singles[#front_singles + 1] = singles[i]
-    taken[singles[i]] = true
-  end
-
   for _, c in ipairs(top) do yield(c) end
-  for _, c in ipairs(front_singles) do yield(c) end
-  -- 剩余位置保持 Rime 原始顺序/频度：3 码第 6 个起的单字与普通词语按频度排，
-  -- 4 码这里是全部词语（第 4 个起的自造词也在其中）。
+
+  if n == 3 then
+    local singles = {}
+    for _, c in ipairs(all) do
+      if not taken[c] and single_char(c.text or "") then singles[#singles + 1] = c end
+    end
+    for i = 1, math.min(5, #singles) do
+      yield(singles[i])
+      taken[singles[i]] = true
+    end
+  end
+
+  -- 其余候选保持 Rime 原始频度顺序。
   for _, c in ipairs(all) do
     if not taken[c] then yield(c) end
   end
