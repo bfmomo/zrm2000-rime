@@ -3,6 +3,7 @@
 --   5字以上前三末一，以及由单声母单字拼出来的整句候选。
 --   双拼词、单字候选不动。4 码及以内仍按原有按码长分层规则显示。
 local abbrev = require("zrm_abbrev")
+local hint = require("zrm_hint")
 
 local mem = nil
 local function fallback(typed, env)
@@ -24,7 +25,13 @@ local function filter(input, env)
   local typed = env.engine.context.input or ""
   local n = #typed
   local letters = typed:match("^[a-z]+$") ~= nil
-  local mid = (env.engine.context.caret_pos or n) < n
+  local caret_pos = env.engine.context.caret_pos or n
+  local mid = caret_pos < n
+  -- 造词/切分的编辑中间态：光标左侧是正在选的编码，右侧是尚未处理的后续码。
+  -- 此时 Rime 会按左段返回整段简拼词；用三声母/四声母缩写当选字会误导造词，
+  -- 必须屏蔽。同时，Rime 对完整四码单字（如顽=wj yy，光标在 wjyy|di）只给出
+  -- 首音节 span2 的临时候选，选中会把后两位 yy 留在缓冲区。若 zrm_hint 证明
+  -- 单字的完整码以当前左段开头，就把它补成覆盖整个左段 span，选中一次吃完整段。
   if n <= 3 then
     -- 低价值纯简拼别名最多留 Rime 原始频度最高的前2个。
     local low_kept = 0
@@ -49,6 +56,8 @@ local function filter(input, env)
     local st = tostring(sg.status)
     if st == "kSelected" or st == "kConfirmed" then has_sel0 = true end
   end
+  -- 只处理尚未选字的光标切分态；已有缓冲字的造词走下方原逻辑。
+  local split_active = (mid and letters and caret_pos >= 3 and not has_sel0) and typed:sub(1, caret_pos) or nil
   local kept = {}
   local low_abbrev_kept = 0
   for cand in input:iter() do
@@ -78,6 +87,27 @@ local function filter(input, env)
       code = newpre
     end
     local drop = false
+    if split_active and span < caret_pos then
+      if nchar == 1 then
+        local fullcode = hint[text]
+        local pstart0 = cand._start or 0
+        if pstart0 == 0 and fullcode and #fullcode >= caret_pos and fullcode:sub(1, caret_pos) == split_active then
+          -- span 只挂在首音节 wj 上的临时单字：改成覆盖光标左边全部 wjyy，并同步 preedit。
+          local sc = Candidate(cand.type, 0, caret_pos, text, cand.comment)
+          sc.quality = cand.quality or 0
+          sc.preedit = split_active
+          cand = sc
+          span = caret_pos
+          code = split_active
+        else
+          drop = true
+        end
+      end
+    end
+    if split_active and not drop and nchar >= 2 and code ~= "" and abbrev.is_initial_code(text, code) then
+      -- 中间态只保留真正的全双拼词/单字；三声母、四声母等纯简拼词一律不出现。
+      drop = true
+    end
     if n == 4 and letters and not mid then
       -- 4 码：只留双拼双字词 + 单字（2码或完整4码单字），不要 双拼+简拼混合 的多字词（词内科/警察学校…）
       local ok4 = (nchar == 2 and span == 4) or (nchar == 1 and (span == 2 or span == n))

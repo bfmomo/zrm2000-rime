@@ -103,7 +103,7 @@
 | `weasel.dll` | 980,992 | `d2754f5ac95fdf21…` |
 | `WeaselServer.exe` | 1,395,200 | `1d07450de6922126…` |
 
-三件 FileVersionRaw 均为 `0.18.0.0`；`WeaselServer.exe` 的 ZRM_VERSION 为 `1.5.4`。
+三件 FileVersionRaw 均为 `0.18.0.0`；`WeaselServer.exe` 的 ZRM_VERSION 为 `1.5.5`。
 另附 `WeaselDeployer.exe`：0.18.0 官方 x64（1,200,128 B）+ 4 处「中→确定」资源补丁（sha256 `a9dc2ca46765f637…`）。
 
 ## 日常构建（轻量包装）

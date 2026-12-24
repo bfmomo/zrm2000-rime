@@ -299,3 +299,22 @@ deploy:
       # 造词中 n==6 时不再把单字形码 span 重写成2码（否则选“架”只吃 jw 留下 m）：tljw ,, o 选胎 → m 选架 → 空格上屏胎架
       - send: "tljw,,o1m "
         assert: eq(commit, "胎架")
+
+      # 2026-12-24 1.5.5 回归：造词/编辑中间态，光标左段 wjy|di 或 wjyy|di。左段是正在选的码，右段 di 尚待处理。
+      # 必须屏蔽三声母/四声母纯简拼；单字只留“顽”的完整码前缀候选，并一次吃掉光标左边全部编码。
+      - send: "wjydi{Left}{Left}"
+        assert: eq(cand[1].text, "弯") and eq(cand[2].text, "腕") and eq(cand[3].text, "顽") and eq(cand[4].text, "脘") and eq(cand[5].text, "脕") and eq(#cand, 6) and eq(cand[6].text, "魭") and not has("万金油") and not has("我建议") and not has("我就要")
+      - send: "wjyydi{Left}{Left}"
+        assert: eq(cand[1].text, "万应") and eq(cand[2].text, "顽") and eq(#cand, 3) and eq(cand[3].text, "魭") and not has("武警医院") and not has("外接音源") and not has("外教英语") and not has("外界原因") and not has("位建议用")
+      # 选中“顽”必须吃完左边的完整 wjyy 或 wjy；preedit 只余下待处理的 di，绝不能再留下 yy。
+      - send: "wjyydi{Left}{Left}2"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "顽di" and eq(cand[1].text, "的") and not has("由于")
+      - send: "wjydi{Left}{Left}3"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "顽di" and eq(cand[1].text, "的") and not has("由于")
+      # 接着从右边的 di 选“的”（或直接空格）完成两字造词。
+      - send: "wjyydi{Left}{Left}21"
+        assert: eq(commit, "顽的") and eq(preedit, nil)
+      - send: "wjydi{Left}{Left}31"
+        assert: eq(commit, "顽的") and eq(preedit, nil)
+      - send: "wjyy4"
+        assert: eq(commit, "顽") and eq(preedit, nil)
