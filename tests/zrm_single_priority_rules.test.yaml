@@ -4,6 +4,13 @@ script: |
   -- zrm_single_priority 纯 Lua 规则回归：不依赖真实 userdb，可直接构造自动记忆词频。
   local ok, filter = pcall(dofile, "lua/zrm_single_priority.lua")
   assert(ok and type(filter) == "function", tostring(filter))
+  -- 1.5.7 纯简拼候选限额：2码4 / 3码3 / 4码2（候选条按频度取前 N 个，见 zrm_no_initials）。
+  package.path = "./lua/?.lua;" .. package.path
+  local abq = dofile("lua/zrm_abbrev.lua")
+  assert(abq.abbrev_quota(2) == 4, "abbrev quota 2-code")
+  assert(abq.abbrev_quota(3) == 3, "abbrev quota 3-code")
+  assert(abq.abbrev_quota(4) == 2, "abbrev quota 4-code")
+  assert(abq.abbrev_quota(1) == nil and abq.abbrev_quota(5) == nil, "abbrev quota other")
   local old_yield = _G.yield
   _G.yield = coroutine.yield
 
@@ -123,4 +130,3 @@ deploy:
     tests:
       - send: a
         assert: learned_rule_tests_passed()
-

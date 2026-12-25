@@ -49,4 +49,11 @@ function M.is_low_frequency(text, code, quality)
   return quality <= LOW_QUALITY and M.is_initial_code(text or "", code or "")
 end
 
+-- 2026-12-25 1.5.7：候选条内纯简拼候选的数量上限（按输入码长）。
+-- 2 码最多 4 个、3 码最多 3 个、4 码最多 2 个；其它形态返回 nil（沿用旧规则）。
+local QUOTA = { [2] = 4, [3] = 3, [4] = 2 }
+function M.abbrev_quota(n)
+  return QUOTA[n]
+end
+
 return M

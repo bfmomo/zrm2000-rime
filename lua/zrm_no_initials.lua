@@ -7,18 +7,31 @@ local hint = require("zrm_hint")
 
 local mem = nil
 local function fallback(typed, env)
-  -- 过滤后一个候选都不剩（如删词后）：按双拼音节前缀给出“无词状态”切字候选（只取 2 码双拼单字）
+  -- 过滤后一个候选都不剩：按当前活动编码前缀给单字回落（2026-12-25 1.5.7）。
+  -- 3/4 码无候选时先按前 2 码取匹配的单字（频度序）；前 2 码没有单字再退到第 1 码。
+  -- 候选的 span 就是实际吃掉的码长（2 或 1）：选中后 Rime 自动把剩下的码作为
+  -- 下一组候选（选字成词）。>4 码沿用“首音节双拼切字”，并同样按活动段取码。
   if not mem then mem = Memory(env.engine, env.engine.schema) end
-  local seg = env.engine.context.composition:back()
+  local ctx = env.engine.context
+  local seg = ctx.composition:back()
   local st = (seg and seg._start) or 0
-  local code = typed:sub(1, 2)
-  if mem:dict_lookup(code, false, 200) then
+  local caret = ctx.caret_pos or #typed
+  if caret > #typed then caret = #typed end
+  local active = typed:sub(st + 1, caret):gsub("%s+", "")
+  local function try_prefix(code)
+    if code == "" then return false end
+    if not mem:dict_lookup(code, false, 200) then return false end
+    local found = false
     for e in mem:iter_dict() do
       if utf8.len(e.text or "") == 1 then
-        yield(Phrase(mem, "table", st, st + 2, e):toCandidate())
+        found = true
+        yield(Phrase(mem, "table", st, st + #code, e):toCandidate())
       end
     end
+    return found
   end
+  if #active >= 2 and try_prefix(active:sub(1, 2)) then return end
+  try_prefix(active:sub(1, 1))
 end
 
 local function filter(input, env)
@@ -27,27 +40,36 @@ local function filter(input, env)
   local letters = typed:match("^[a-z]+$") ~= nil
   local caret_pos = env.engine.context.caret_pos or n
   local mid = caret_pos < n
+  -- 2~4 码正常字母输入：纯简拼候选的限额（2码4个、3码3个、4码2个）。
+  local quota = nil
+  if letters and n >= 2 and n <= 4 then quota = abbrev.abbrev_quota(n) end
   -- 造词/切分的编辑中间态：光标左侧是正在选的编码，右侧是尚未处理的后续码。
   -- 此时 Rime 会按左段返回整段简拼词；用三声母/四声母缩写当选字会误导造词，
   -- 必须屏蔽。同时，Rime 对完整四码单字（如顽=wj yy，光标在 wjyy|di）只给出
   -- 首音节 span2 的临时候选，选中会把后两位 yy 留在缓冲区。若 zrm_hint 证明
   -- 单字的完整码以当前左段开头，就把它补成覆盖整个左段 span，选中一次吃完整段。
   if n <= 3 then
-    -- 低价值纯简拼别名最多留 Rime 原始频度最高的前2个。
-    local low_kept = 0
+    -- 2/3 码：纯简拼候选（码=各字读音首码）按码长限额，按 Rime 原始频度取前 N 个；
+    -- 其它候选不动。非正常形态（含单引号辅助码等）保留旧“低频简拼最多2个”。
+    local kept_abbrev, low_kept = 0, 0
+    local any = false
     for cand in input:iter() do
+      any = true
       local text = cand.text or ""
       local code = (cand.preedit or ""):gsub("%s+", "")
       if code == "" then code = typed end
-      if abbrev.is_low_frequency(text, code, cand.quality) then
-        if low_kept < 2 then
-          low_kept = low_kept + 1
-          yield(cand)
+      local drop = false
+      if abbrev.is_initial_code(text, code) then
+        if quota then
+          if kept_abbrev >= quota then drop = true else kept_abbrev = kept_abbrev + 1 end
+        elseif abbrev.is_low_frequency(text, code, cand.quality) then
+          if low_kept >= 2 then drop = true else low_kept = low_kept + 1 end
         end
-      else
-        yield(cand)
       end
+      if not drop then yield(cand) end
     end
+    -- 3 码过滤后没有候选：按前两码（没有单字再按前一码）出单字回落。
+    if n == 3 and letters and not any then fallback(typed, env) end
     return
   end
   local segs0 = env.engine.context.composition:toSegmentation():get_segments()
@@ -59,7 +81,7 @@ local function filter(input, env)
   -- 只处理尚未选字的光标切分态；已有缓冲字的造词走下方原逻辑。
   local split_active = (mid and letters and caret_pos >= 3 and not has_sel0) and typed:sub(1, caret_pos) or nil
   local kept = {}
-  local low_abbrev_kept = 0
+  local kept_abbrev, low_abbrev_kept = 0, 0
   for cand in input:iter() do
     local text = cand.text or ""
     local code = (cand.preedit or ""):gsub("%s+", "")
@@ -126,9 +148,14 @@ local function filter(input, env)
         drop = true  -- 单声母词语（兜底）
       end
     end
-    if not drop and abbrev.is_low_frequency(text, code, cand.quality) then
-      -- 正常的双拼词/单字/置顶词不限；只给低频纯简拼别名留2个名额。
-      if low_abbrev_kept >= 2 then drop = true else low_abbrev_kept = low_abbrev_kept + 1 end
+    if not drop and abbrev.is_initial_code(text, code) then
+      if quota then
+        -- 4 码纯简拼候选统一限额 2 个（按 Rime 原始频度保留前位）。
+        if kept_abbrev >= quota then drop = true else kept_abbrev = kept_abbrev + 1 end
+      elseif abbrev.is_low_frequency(text, code, cand.quality) then
+        -- 其它形态（单引号辅助码 / 中间态 / >4 码残留）：旧的“低频纯简拼最多2个”。
+        if low_abbrev_kept >= 2 then drop = true else low_abbrev_kept = low_abbrev_kept + 1 end
+      end
     end
     if not drop then kept[#kept + 1] = cand end
   end

@@ -1,7 +1,7 @@
 {
   "product": "zrm2000-rime",
-  "version": "1.5.6",
-  "released": "2026-12-24",
+  "version": "1.5.7",
+  "released": "2026-12-25",
   "weasel_tsf": "0.18.0.0",
   "homepage": "https://github.com/bfmomo/zrm2000-rime",
   "releases": "https://github.com/bfmomo/zrm2000-rime/releases/latest",
@@ -11,5 +11,5 @@
     "weaselx64.dll",
     "weasel.dll"
   ],
-  "notes": "1.5.6（2026-12-24）Win7安装器热修：修正Win7自带PowerShell2.0不支持的写法，界面/方案增强不再阻断TSF、Lua和配置安装；界面exe替换加重试、校验、改名及重启PendingFileRenameOperations兜底，失败显示明确日志提示。含1.5.5造词切分态隐藏简拼/顽不残留yy，1.5.4四码单字可见、Win7选单简体清理、两版安装包禁带自造词，1.5.3简拼限额与单引号辅助码续句。"
+  "notes": "1.5.7（2026-12-25）三/四码无候选时按前两码（无单字再按一码）出单字候选，选中后自动进入下一组编码继续选字成词；候选条纯简拼按频度限额：两码4个、三码3个、四码2个。含1.5.6 Win7安装器热修与1.5.5造词切分态修复、1.5.4四码单字可见与禁带自造词。"
 }

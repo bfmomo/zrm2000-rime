@@ -6,6 +6,16 @@ script: |
     print("Right = " .. tostring(right))
     return left == right
   end
+  -- 2026-12-25 1.5.7：数一数当前候选里有多少个纯简拼候选（码=各字读音首码）。
+  package.path = "./lua/?.lua;" .. package.path
+  local zrm_abbrev_mod = dofile("lua/zrm_abbrev.lua")
+  function abbrev_count(code)
+    local k = 0
+    for i = 1, #cand do
+      if zrm_abbrev_mod.is_initial_code(cand[i].text or "", code) then k = k + 1 end
+    end
+    return k
+  end
   function remember_cand_sig()
     saved_cand_sig = tostring(#cand) .. "|" .. tostring(cand[2] and cand[2].text) .. "|" .. tostring(cand[4] and cand[4].text) .. "|" .. tostring(preedit)
     return cand[1].text == "流放"
@@ -318,3 +328,38 @@ deploy:
         assert: eq(commit, "顽的") and eq(preedit, nil)
       - send: "wjyy4"
         assert: eq(commit, "顽") and eq(preedit, nil)
+
+      # 2026-12-25 1.5.7：候选条内纯简拼候选限额（2码≤4、3码≤3、4码≤2），按 Rime 频度保留前 N 个。
+      - send: xdyy
+        assert: eq(abbrev_count("xdyy"), 2) and has("新的一页") and not has("现代意义") and not has("现代语言") and not has("现代英语") and not has("像刀一样")
+      - send: yijy
+        assert: eq(abbrev_count("yijy"), 2) and has("遗传基因") and not has("一场机缘") and not has("养成经营")
+      - send: jmbj
+        assert: eq(abbrev_count("jmbj"), 2) and has("居民搬家") and not has("精密部件")
+      - send: jixx
+        assert: eq(abbrev_count("jixx"), 2) and has("警察学校") and has("具创新性")
+      - send: bjb
+        assert: eq(abbrev_count("bjb"), 3) and has("笔记本") and has("不具备") and has("编辑部") and not has("并具备")
+      - send: dyh
+        assert: eq(abbrev_count("dyh"), 3) and has("多元化") and has("多样化") and has("多用户") and not has("动员会") and not has("大运河") and not has("单引号")
+
+      # 2026-12-25 1.5.7：3/4 码过滤后没有候选 → 退回前两码的单字（两码没有单字再退一码）；
+      # 选中单字后 Rime 自动把剩余编码作为下一组候选，继续选字成词（精简词典才有的无候选态）。
+      - send: "qnq"
+        assert: eq(cand[1].text, "亲") and eq(cand[2].text, "秦") and eq(cand[3].text, "琴") and eq(utf8.len(cand[1].text), 1) and not has("去年")
+      - send: "qnq1"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "亲q" and eq(cand[1].text, "七") and eq(utf8.len(cand[1].text), 1)
+      - send: "abdi"
+        assert: eq(cand[1].text, "啊") and eq(cand[2].text, "爱") and eq(#cand, 7)
+      - send: "abdi1"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "啊bdi" and eq(cand[1].text, "不动产") and eq(cand[2].text, "报道称")
+      - send: "mszn"
+        assert: eq(cand[1].text, "没") and eq(cand[2].text, "吗") and eq(utf8.len(cand[1].text), 1)
+      - send: "mszn1"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "没szn" and eq(cand[1].text, "所在你") and eq(cand[2].text, "所在")
+      - send: "qnq11"
+        assert: eq(commit, "亲七") and eq(preedit, nil)
+      - send: "abdi1;"
+        assert: eq(commit, "啊报道称") and eq(preedit, nil)
+      - send: "mszn11"
+        assert: eq(commit, "没所在你") and eq(preedit, nil)
