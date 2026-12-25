@@ -42,6 +42,12 @@ script: |
     print("cand: " .. table.concat(shown, " | "))
     return false
   end
+  function pos(text)
+    for i = 1, #cand do
+      if cand[i].text == text then return i end
+    end
+    return 0
+  end
 
   function has_word_after_singles()
     local seen_single = false
@@ -143,7 +149,7 @@ deploy:
       # 2026-12-24：低频纯简拼别名每屏最多2个（full 另保留真实全双拼低频词“蚌珠”）。
       # 先做只读断言，再测试提交，避免共享 userdb 的学习改变后面原始排序。
       - send: bhvu
-        assert: eq(#cand, 5) and eq(cand[1].text, "帮助") and eq(cand[2].text, "帮主") and eq(cand[3].text, "绑住") and eq(cand[4].text, "不坏之身") and eq(cand[5].text, "变化之术") and not has("百合装饰") and not has("背后指使")
+        assert: eq(cand[1].text, "帮助") and eq(cand[2].text, "帮主") and eq(cand[3].text, "绑住") and eq(cand[4].text, "不坏之身") and eq(cand[5].text, "变化之术") and eq(cand[6].text, "帮") and eq(utf8.len(cand[6].text), 1) and not has("百合装饰") and not has("背后指使")
       - send: bhvu
         assert: string.find(cand[2].comment or "", ";", 1, true) ~= nil and string.find(cand[3].comment or "", "'", 1, true) == nil and string.find(cand[1].comment or "", "'", 1, true) == nil
       - send: "bhvu'"
@@ -251,7 +257,7 @@ deploy:
       - send: "vhwulq"
         assert: has("账务") and has("璋") and not has("着和物流")
       - send: "vhwu"
-        assert: eq(cand[1].text, "账务") and eq(cand[2].text, "中华武术") and (cand[3] == nil or utf8.len(cand[3].text) > 1)
+        assert: eq(cand[1].text, "账务") and eq(cand[2].text, "中华武术") and eq(cand[3].text, "张") and eq(utf8.len(cand[3].text), 1) and has("掌")
       - send: "vhw"
         assert: has("转化为") and has("转换为") and has("中华网")
 
@@ -343,8 +349,8 @@ deploy:
       - send: dyh
         assert: eq(abbrev_count("dyh"), 3) and has("多元化") and has("多样化") and has("多用户") and not has("动员会") and not has("大运河") and not has("单引号")
 
-      # 2026-12-25 1.5.7：3/4 码过滤后没有候选 → 退回前两码的单字（两码没有单字再退一码）；
-      # 选中单字后 Rime 自动把剩余编码作为下一组候选，继续选字成词（精简词典才有的无候选态）。
+      # 2026-12-25 1.5.7：完整匹配为零的 3/4 码同样得到前两码（两码没有单字再退一码）的单字追加；
+      # 选中单字后 Rime 自动把剩余编码作为下一组候选，继续选字成词。
       - send: "qnq"
         assert: eq(cand[1].text, "亲") and eq(cand[2].text, "秦") and eq(cand[3].text, "琴") and eq(utf8.len(cand[1].text), 1) and not has("去年")
       - send: "qnq1"
@@ -363,3 +369,20 @@ deploy:
         assert: eq(commit, "啊报道称") and eq(preedit, nil)
       - send: "mszn11"
         assert: eq(commit, "没所在你") and eq(preedit, nil)
+
+      # 2026-12-25 1.5.7 第二轮：3/4 码“完整匹配”候选按原规则先出完，再追加匹配前两码的首字单字
+      # （可翻页找字，不切编码；选首字后剩余码自动成下一组候选）。原排序与限额不变。
+      - send: xdyy
+        assert: pos("想") > pos("鱶") and pos("向") > pos("现代远程教育") and eq(utf8.len(cand[pos("想")].text), 1) and (#cand) >= 90
+      - send: dfu
+        assert: eq(cand[1].text, "电风扇") and eq(cand[2].text, "地方税") and eq(cand[3].text, "大丰收") and eq(cand[4].text, "扽") and eq(utf8.len(cand[4].text), 1) and has("扥")
+      - send: xgy
+        assert: eq(cand[1].text, "新工艺") and eq(cand[4].text, "小") and eq(utf8.len(cand[4].text), 1) and has("先") and has("学")
+      - send: "xgy4"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "小gy" and eq(cand[1].text, "乖")
+      - send: "uijj3"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "是jj" and eq(cand[1].text, "经济")
+      - send: "uijj31"
+        assert: eq(commit, "是经济") and eq(preedit, nil)
+      - send: "xgy41"
+        assert: eq(commit, "小乖") and eq(preedit, nil)

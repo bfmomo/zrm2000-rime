@@ -54,12 +54,66 @@ local function selfmade(cand)
   return false
 end
 
+-- 2026-12-25 1.5.7（第二轮改版）：3/4 码完整匹配候选之后，追加“首字单字”：
+--   取前两码（前两码没有单字时退到第一码）在词库里的单字候选（频度序），
+--   让用户不改编码就能接着按字选成词。只在未选字、光标在码尾、纯字母时追加；
+--   已有同名单字不重复；追加发生在原有排序输出完成之后，不改变前面任何候选的顺序。
+local mem = nil
+
+local function has_selection(ctx)
+  local comp = ctx.composition
+  if comp == nil then return true end -- 纯 Lua 规则测试没有 composition：不追加
+  local segs = comp:toSegmentation():get_segments()
+  if #segs > 1 then return true end
+  for _, sg in ipairs(segs) do
+    local st = tostring(sg.status)
+    if st == "kSelected" or st == "kConfirmed" then return true end
+  end
+  return false
+end
+
+local function should_append(ctx, typed, n)
+  if n ~= 3 and n ~= 4 then return false end
+  if typed:match("^[a-z]+$") == nil then return false end
+  local caret = ctx.caret_pos or n
+  if caret ~= n then return false end
+  if has_selection(ctx) then return false end
+  return true
+end
+
+local function append_prefix_singles(typed, env, seen)
+  if not mem then mem = Memory(env.engine, env.engine.schema) end
+  local function add_for(code)
+    if code == "" or not mem:dict_lookup(code, false, 200) then return false end
+    local found = false
+    for e in mem:iter_dict() do
+      local tx = e.text or ""
+      if utf8.len(tx) == 1 then
+        found = true
+        if not seen[tx] then
+          seen[tx] = true
+          yield(Phrase(mem, "table", 0, #code, e):toCandidate())
+        end
+      end
+    end
+    return found
+  end
+  if add_for(typed:sub(1, 2)) then return end
+  add_for(typed:sub(1, 1))
+end
 local function filter(input, env)
   local ctx = env.engine.context
   local typed = ctx.input or ""
   local n = #typed
+  local do_append = should_append(ctx, typed, n)
   if ctx:get_option("freq_first") or n < 2 or n > 4 then
-    for cand in input:iter() do yield(cand) end
+    local seen = {}
+    for cand in input:iter() do
+      local tx = cand.text or ""
+      if single_char(tx) then seen[tx] = true end
+      yield(cand)
+    end
+    if do_append then append_prefix_singles(typed, env, seen) end
     return
   end
 
@@ -118,6 +172,14 @@ local function filter(input, env)
   -- 其余候选保持 Rime 原始频度顺序。
   for _, c in ipairs(all) do
     if not taken[c] then yield(c) end
+  end
+  -- 1.5.7：完整匹配的原有排序全部输出后，再追加前两码（无单字再前一码）的首字单字。
+  if do_append then
+    local seen = {}
+    for _, c in ipairs(all) do
+      if single_char(c.text or "") then seen[c.text] = true end
+    end
+    append_prefix_singles(typed, env, seen)
   end
 end
 
