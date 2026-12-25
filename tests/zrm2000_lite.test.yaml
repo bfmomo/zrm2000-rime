@@ -198,9 +198,9 @@ deploy:
       - send: uijjdd
         assert: not has("市场经济")
       - send: uiihjyj
-        assert: eq(#cand, 1) and eq(cand[1].text, "市场经济")
+        assert: eq(cand[1].text, "市场经济") and eq(cand[2].text, "是") and eq(utf8.len(cand[2].text), 1) and has("市") and (#cand) >= 50
       - send: uiihjyji
-        assert: eq(#cand, 1) and eq(cand[1].text, "市场经济")
+        assert: eq(cand[1].text, "市场经济") and eq(cand[2].text, "是") and eq(utf8.len(cand[2].text), 1) and has("市") and (#cand) >= 50
       - send: jdzemntsv
         assert: eq(cand[1].text, "江泽民同志")
       - send: jdzemntsvi
@@ -386,3 +386,13 @@ deploy:
         assert: eq(commit, "是经济") and eq(preedit, nil)
       - send: "xgy41"
         assert: eq(commit, "小乖") and eq(preedit, nil)
+
+      # 2026-12-25 1.5.7 第三轮：多码(>4)与 2 码同样在原有候选后追加首字单字（两码无单字退单码）。
+      - send: zsdovu
+        assert: eq(cand[1].text, "总舵主") and eq(cand[2].text, "总") and eq(cand[3].text, "宗") and eq(utf8.len(cand[2].text), 1) and (#cand) >= 70
+      - send: vhwulq
+        assert: has("账务") and has("璋") and pos("张") > pos("璋") and eq(utf8.len(cand[pos("张")].text), 1)
+      - send: ms
+        assert: has("夫人") and has("没") and has("吗") and pos("没") > pos("夫人") and eq(utf8.len(cand[pos("没")].text), 1)
+      - send: "zsdovu2"
+        assert: commit == nil and (preedit or ""):gsub("%s+", "") == "总dovu" and eq(cand[1].text, "多")

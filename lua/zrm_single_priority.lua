@@ -54,7 +54,7 @@ local function selfmade(cand)
   return false
 end
 
--- 2026-12-25 1.5.7（第二轮改版）：3/4 码完整匹配候选之后，追加“首字单字”：
+-- 2026-12-25 1.5.7（第三轮）：2/3/4 码及 >4 码完整匹配候选之后，追加“首字单字”：
 --   取前两码（前两码没有单字时退到第一码）在词库里的单字候选（频度序），
 --   让用户不改编码就能接着按字选成词。只在未选字、光标在码尾、纯字母时追加；
 --   已有同名单字不重复；追加发生在原有排序输出完成之后，不改变前面任何候选的顺序。
@@ -73,7 +73,9 @@ local function has_selection(ctx)
 end
 
 local function should_append(ctx, typed, n)
-  if n ~= 3 and n ~= 4 then return false end
+  -- 2026-12-25 第三轮：3/4 码之外，多码（>4）也同样在词后追加首字单字；
+  -- 2 码也适用（两码配不上单字时退到单码，见 append_prefix_singles）。
+  if n < 2 then return false end
   if typed:match("^[a-z]+$") == nil then return false end
   local caret = ctx.caret_pos or n
   if caret ~= n then return false end
