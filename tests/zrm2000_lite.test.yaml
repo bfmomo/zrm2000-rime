@@ -72,20 +72,20 @@ script: |
   function save_first() saved = cand[1] and cand[1].text; print('saved='..tostring(saved)); return saved ~= nil end
 
 deploy:
-  # 2026-12-26 1.5.8 补回归：不习惯按 , 切码时，用 ] 翻到追加单字区选“顽”，自动切成 顽di；
-  # 再用形码 uw（敌全码 diuw）选敌上屏“顽敌”，并自动记入用户词库。
-  # 注意：MIRA fixture 没载入 default.custom.yaml 的 menu/page_size:9，沿用默认每页5项；
-  # 所以此处 3 次 PageDown 后第5项=顽。实际安装界面每页9项：2次]后第3页第2项=顽（使用说明按9项写）。
+  # 2026-12-26 1.5.8 第三轮（用户澄清）：用 ] 翻到追加单字时，不等选中就自动把编码切到该单字的
+  # span 末端（wjdi → “wj di”），此时可直接打形码 yy 缩到 万应/顽/魭，选2顽→续 uw→敌→顽敌。
   paging_compose:
     tests:
-      - send: "wjdi]]]5"
-        assert: (preedit or ""):gsub("%s+", "") == "顽di" and eq(cand[1].text, "的") and eq(cand[12].text, "敌")
-      - send: "wjdi]]]5uw"
-        assert: (preedit or ""):gsub("%s+", "") == "顽diuw" and eq(#cand, 2) and eq(cand[1].text, "敌") and eq(cand[2].text, "地刷")
-      - send: "wjdi]]]5uw1"
+      - send: "wjdi]"
+        assert: eq(preedit, "wj di") and eq(cand[1].text, "玩") and eq(cand[17].text, "顽") and eq(#cand, 83)
+      - send: "wjdi]yy"
+        assert: eq((preedit or ""):gsub("%s+", ""), "wjyydi") and eq(#cand, 3) and eq(cand[1].text, "万应") and eq(cand[2].text, "顽") and eq(cand[3].text, "魭")
+      - send: "wjdi]yy2"
+        assert: eq((preedit or ""):gsub("%s+", ""), "顽di") and eq(cand[1].text, "的") and eq(cand[12].text, "敌")
+      - send: "wjdi]yy2uw"
+        assert: eq((preedit or ""):gsub("%s+", ""), "顽diuw") and eq(#cand, 2) and eq(cand[1].text, "敌") and eq(cand[2].text, "地刷")
+      - send: "wjdi]yy2uw1"
         assert: eq(commit, "顽敌") and eq(preedit, nil)
-      - send: "wjdi"
-        assert: eq(cand[4].text, "顽敌") and string.find(cand[4].comment or "", "☯", 1, true) ~= nil and (pos("顽") > 4) and (#cand) >= 90
 
   default:
     tests:

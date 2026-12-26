@@ -202,7 +202,43 @@ end
 
 
 local select_conn = nil
+local update_conn = nil
+-- 2026-12-26 同版本修订：用 ] 翻页到“追加单字”区时自动切码。
+-- wjdi 初始是完整 4 码；按 ] 翻到 弯/丸/婉… 时，输入内容与光标都没变，只是高亮候选
+-- 从词变成了单字（span=2）。此时自动把光标设到该候选的 span 末端（wj|di），
+-- 后续就能像用逗号切码一样输入形码：yy → wjyy|di → 候选 顽/魭…。
+-- 只在“同一 input+caret、候选文字变了、新候选是单字、span 小于末尾、尚无已选段”时
+-- 触发；正在打字/正常用数字选字不触发，已有 1.5.5 的 select_notifier 保持不变。
+local notice_input, notice_caret, notice_text = nil, nil, nil
+local auto_split_guard = false
+local function on_update_notice(ctx)
+  local cand = ctx:get_selected_candidate()
+  local text = cand and cand.text or nil
+  local input = ctx.input or ""
+  local caret = ctx.caret_pos or #input
+  local same_state = notice_input == input and notice_caret == caret
+  local was_other = notice_text ~= nil and notice_text ~= text
+  notice_input, notice_caret, notice_text = input, caret, text
+  if auto_split_guard or not same_state or not was_other then return end
+  if not text or utf8.len(text) ~= 1 then return end
+  if not input:match("^[a-z]+$") then return end
+  if caret ~= #input then return end
+  local target = cand._end
+  if type(target) ~= "number" or target <= 0 or target >= caret then return end
+  local segs = ctx.composition:toSegmentation():get_segments()
+  if #segs > 1 then return end
+  for _, sg in ipairs(segs) do
+    local st = tostring(sg.status)
+    if st == "kSelected" or st == "kConfirmed" then return end
+  end
+  auto_split_guard = true
+  ctx.caret_pos = target
+  auto_split_guard = false
+end
 local function init(env)
+  notice_input, notice_caret, notice_text = nil, nil, nil
+  auto_split_guard = false
+  update_conn = env.engine.context.update_notifier:connect(on_update_notice)
   select_conn = env.engine.context.select_notifier:connect(function(ctx)
     local input = ctx.input or ""
     local n = #input
