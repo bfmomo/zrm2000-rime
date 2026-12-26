@@ -362,3 +362,23 @@ deploy:
         assert: has("夫人") and has("没") and has("吗") and pos("没") > pos("夫人") and eq(utf8.len(cand[pos("没")].text), 1)
       - send: "zsdovu2"
         assert: commit == nil and (preedit or ""):gsub("%s+", "") == "总dovu" and eq(cand[1].text, "多")
+      # 2026-12-26 1.5.8：设置菜单（Ctrl+Shift+F3）新增第4项“四码单字/词语优先”，默认单字优先。
+      - send: "{Control+Shift+F3}a"
+        assert: eq(#cand, 4) and eq(cand[4].text, "4  四码单字/词语优先：单字优先")
+      - send: "{Control+Shift+F3}a4"
+        assert: eq(#cand, 4) and eq(cand[4].text, "4  四码单字/词语优先：词语优先") and eq(cand[1].text, "1  字优先/调频优先：字优先")
+      - send: "{Control+Shift+F3}4{Escape}yijy"
+        assert: eq(cand[4].text, "意境") and pos("镱") > 10
+      - send: "{Control+Shift+F3}4{Escape}{Control+Shift+F3}4{Escape}yijy"
+        assert: eq(cand[4].text, "镱") and eq(cand[5].text, "铱")
+
+  # 2026-12-26 1.5.8：词语优先（four_phrase_first=true）：四码不再把整码单字补进前5席，按 Rime 原始频度；
+  # 仍保留 1.5.7 的末尾追加前两码单字；3码/2码规则不受此开关影响。
+  four_phrase_first:
+    options: { four_phrase_first: true }
+    tests:
+      - send: yijy
+        assert: eq(cand[1].text, "已经") and eq(cand[3].text, "远程教育") and eq(cand[4].text, "意境") and eq(cand[5].text, "一惊") and pos("镱") > 10 and pos("铱") > 10
+      - send: xdyy
+        assert: eq(cand[1].text, "相应") and eq(cand[4].text, "想赢") and eq(cand[8].text, "翔") and eq(cand[9].text, "详") and pos("想") > pos("详") and (#cand) >= 90
+

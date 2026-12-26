@@ -22,14 +22,15 @@ script: |
     return v
   end
 
-  local function order(input, cands)
+  -- opts 模拟 Rime 的 ctx:get_option；未给的开关一律 false（即默认“单字优先”）。
+  local function run_order(input, cands, opts)
     local iter = function()
       local i = 0
       return function() i = i + 1; return cands[i] end
     end
     local ctx = {
       input = input,
-      get_option = function(self, name) return false end,
+      get_option = function(self, name) return opts ~= nil and opts[name] == true end,
     }
     local co = coroutine.create(function() filter({ iter = iter }, { engine = { context = ctx } }) end)
     local out = {}
@@ -42,21 +43,12 @@ script: |
     return table.concat(out, ",")
   end
 
+  local function order(input, cands)
+    return run_order(input, cands, nil)
+  end
+
   local function order_freq(input, cands)
-    local iter = function()
-      local i = 0
-      return function() i = i + 1; return cands[i] end
-    end
-    local ctx = { input = input, get_option = function(self, name) return name == "freq_first" end }
-    local co = coroutine.create(function() filter({ iter = iter }, { engine = { context = ctx } }) end)
-    local out = {}
-    while true do
-      local ok2, v = coroutine.resume(co)
-      assert(ok2, tostring(v))
-      if coroutine.status(co) == "dead" then break end
-      out[#out + 1] = v.text
-    end
-    return table.concat(out, ",")
+    return run_order(input, cands, { freq_first = true })
   end
 
   -- 四码：先保留 Rime 原始频度前3个高频词，再把原始单字序最前的至多2个补进前5席，
@@ -122,6 +114,45 @@ script: |
     c("甲", "table"), c("高记", "user_table", " ☯ ", 1.60, 6), c("乙", "table"),
   })
   assert(got_freq == "甲,高记,乙", "freq_first passthrough: " .. got_freq)
+
+  -- 2026-12-26 1.5.8：四码排序开关 four_phrase_first = false（默认，单字优先）沿用 1.5.4；
+  -- 置 true（词语优先）时四码不再把单字补进前5，回到“保底前置词 + Rime 原始频度顺序”。
+  local got_yj_phrase = run_order("yijy", {
+    c("已经", "table", "", 1.00502755), c("一经", "table", "", 1.00149765),
+    c("远程教育", "table", "", 1.00113715), c("意境", "table", "", 1.00100315),
+    c("镱", "table", "", 1.00000039), c("铱", "table", "", 1.00000026),
+  }, { four_phrase_first = true })
+  assert(got_yj_phrase == "已经,一经,远程教育,意境,镱,铱", "yijy phrase priority: " .. got_yj_phrase)
+
+  -- 词语优先仍保留自造/置顶/高频记忆词最多3个的保底前置；只是不再补单字。
+  local got_pin_phrase = run_order("abcd", {
+    c("置顶一", "pinned"), c("置顶二", "pinned"), c("置顶三", "pinned"),
+    c("普通甲", "table"), c("甲", "table"), c("普通乙", "table"),
+    c("乙", "table"), c("丙", "table"),
+  }, { four_phrase_first = true })
+  assert(got_pin_phrase == "置顶一,置顶二,置顶三,普通甲,甲,普通乙,乙,丙", "pinned + phrase priority: " .. got_pin_phrase)
+
+  -- 该开关只管四码：3 码“至少5个单字先行”和 2 码原始频度顺序都不变。
+  local got_3_phrase = run_order("abc", {
+    c("词一", "table"), c("甲", "table"), c("乙", "table"), c("丙", "table"),
+    c("丁", "table"), c("戊", "table"), c("己", "table"),
+  }, { four_phrase_first = true })
+  assert(got_3_phrase == "甲,乙,丙,丁,戊,词一,己", "3-code unaffected by four_phrase_first: " .. got_3_phrase)
+
+  local got_de_phrase = run_order("de", {
+    c("的", "table"), c("地", "table"), c("得", "table"), c("第二", "table"),
+    c("德", "table"), c("底", "table"),
+  }, { four_phrase_first = true })
+  assert(got_de_phrase == "的,地,得,第二,德,底", "2-code unaffected by four_phrase_first: " .. got_de_phrase)
+
+  -- 设置菜单第4项必须挂上同名开关（处理器按 name 切换）；默认档显示“单字优先”。
+  local sdef = dofile("lua/zrm_settings_def.lua")
+  local sw = nil
+  for _, it in ipairs(sdef) do
+    if it.name == "four_phrase_first" then sw = it end
+  end
+  assert(sw ~= nil and sw.off == "单字优先" and sw.on == "词语优先", "settings menu four_phrase_first entry")
+  assert(sdef[4] == sw, "four_phrase_first is settings menu item 4")
 
   _G.yield = old_yield
   function learned_rule_tests_passed() return true end

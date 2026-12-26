@@ -13,6 +13,10 @@
 -- 例如 xdyy → 相应、响应、现代远程教育、翔、详、想赢、相映…；
 -- yijy → 已经、一经、远程教育、镱、铱、意境、一惊…；jmbj/jixx 本来已有单字在前，
 -- 顺序不变。2 码 de 的“的、地、得、第二”自然顺序不变。调频优先仍完全透传。
+-- 2026-12-26 1.5.8：新增 four_phrase_first 开关（默认 reset=0 = 单字优先，沿用上面的四码
+-- 有界补位）；设为 true（词语优先）时跳过四码单字补位，只保留自造/置顶/高频记忆词的
+-- 保底前置，其余按 Rime 原始频度顺序。3 码、2 码规则不受影响。开关见
+-- lua/zrm_settings_def.lua 第4项及 zrm2000(.lite).schema.yaml 的 switches。
 -- 自动记忆词（user_table）count<=5 不强制前置，让它按 Rime 学到的频度自然参与；
 -- count>5 才进入最多 3 个的前置位。
 local function single_char(t)
@@ -108,6 +112,8 @@ local function filter(input, env)
   local typed = ctx.input or ""
   local n = #typed
   local do_append = should_append(ctx, typed, n)
+  -- 1.5.8：四码“单字优先/词语优先”开关，只影响 n==4 的补单字分支。
+  local four_phrase_first = ctx:get_option("four_phrase_first")
   if ctx:get_option("freq_first") or n < 2 or n > 4 then
     local seen = {}
     for cand in input:iter() do
@@ -133,7 +139,7 @@ local function filter(input, env)
   end
   for _, c in ipairs(top) do yield(c) end
 
-  if n == 4 then
+  if n == 4 and not four_phrase_first then
     -- 4码：前3个优先位由“自造/置顶/高频记忆词 + 原始序普通候选”占据；
     -- 若这3个里单字不足2个，再按原始单字顺序补足。只补到前5席内，不重排其余候选。
     local singles_visible = 0

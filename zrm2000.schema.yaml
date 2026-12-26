@@ -30,6 +30,9 @@ switches:
   - name: freq_first
     reset: 0
     states: [ 字优先, 调频优先 ]
+  - name: four_phrase_first
+    reset: 0
+    states: [ 单字优先, 词语优先 ]
 engine:
   processors:
     - ascii_composer
