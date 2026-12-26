@@ -138,14 +138,16 @@ deploy:
         assert: has("实体")
       - send: uitibr
         assert: cand[1].text ~= "实体"
+      # 2026-12-26 修订：四码默认“单字优先”=保底前置后全部整码单字按原频度在前、普通词在后；
+      # 旧 1.5.4 有界补位（只把至多2个单字补进前5）已不再用于四码单字优先。
       - send: jixx
-        assert: eq(cand[1].text, "机械") and eq(cand[2].text, "急") and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "技协") and short_layout_ok()
+        assert: eq(cand[1].text, "急") and eq(cand[2].text, "机械") and eq(cand[3].text, "技协") and eq(cand[4].text, "鸡血") and eq(utf8.len(cand[1].text), 1) and short_layout_ok()
       - send: xdyy
-        assert: eq(cand[1].text, "相应") and eq(cand[2].text, "响应") and eq(cand[3].text, "现代远程教育") and eq(cand[4].text, "翔") and eq(cand[5].text, "详") and short_layout_ok() and has("鱶")
-      - send: jmbj   # 反馈例①：减半原始权重47630 > 兼3049/贱2026/賎5
-        assert: eq(cand[1].text, "减半") and eq(cand[2].text, "界面布局") and eq(cand[4].text, "兼") and eq(cand[5].text, "贱") and short_layout_ok()
-      - send: yijy   # 反馈例②：已经原始权重502755，绝不能被权重39的镱等生僻字压后
-        assert: eq(cand[1].text, "已经") and eq(cand[2].text, "一经") and eq(cand[3].text, "远程教育") and eq(cand[4].text, "镱") and eq(cand[5].text, "铱") and short_layout_ok()
+        assert: eq(cand[1].text, "翔") and eq(cand[2].text, "详") and eq(cand[3].text, "鱶") and eq(cand[4].text, "相应") and eq(cand[5].text, "响应") and short_layout_ok() and has("现代远程教育")
+      - send: jmbj   # 单字优先：兼/贱/賎 3 个整码单字按原序在前，减半第4
+        assert: eq(cand[1].text, "兼") and eq(cand[2].text, "贱") and eq(cand[3].text, "賎") and eq(cand[4].text, "减半") and eq(cand[5].text, "界面布局") and short_layout_ok()
+      - send: yijy   # 单字优先：镱/铱等 10 个整码单字按原序在前，已经第11
+        assert: eq(cand[1].text, "镱") and eq(cand[2].text, "铱") and eq(cand[11].text, "已经") and eq(cand[12].text, "一经") and eq(cand[13].text, "远程教育") and short_layout_ok()
       # 2026-12-24：低频纯简拼别名每屏最多2个（full 另保留真实全双拼低频词“蚌珠”）。
       # 先做只读断言，再测试提交，避免共享 userdb 的学习改变后面原始排序。
       - send: bhvu
@@ -226,7 +228,7 @@ deploy:
       - send: ui
         assert: has("是")
 
-      # 2/4码普通候选保留 Rime 频度顺序：高频词（第二/已经/减半/相应）不再被生僻单字压后。
+      # 2 码（不受四码单字优先开关影响）仍保留 Rime 原始频度顺序：高频词第二等不再被生僻单字压后。
       # 2026-12-24 贴吧反馈：yijy 首位已经、jmbj 首位减半、de 第4第二。
       - send: de
         assert: eq(cand[1].text, "的") and eq(cand[2].text, "地") and eq(cand[3].text, "得") and eq(cand[4].text, "第二")
@@ -239,15 +241,15 @@ deploy:
 
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
-        assert: eq(commit, "机械")
-      - send: "jixx2"
         assert: eq(commit, "急")
+      - send: "jixx2"
+        assert: eq(commit, "机械")
       - send: "jixx4"
         assert: eq(commit, "鸡血")
       - send: jiy
         assert: eq(cand[1].text, "期") and eq(cand[2].text, "记") and eq(cand[3].text, "鸡") and eq(cand[4].text, "计") and eq(cand[5].text, "肌") and eq(cand[6].text, "检察院") and eq(utf8.len(cand[5].text), 1) and eq(utf8.len(cand[6].text), 3)
       - send: "jixx!"
-        assert: eq(commit, "鸡血！")
+        assert: eq(commit, "急！")
       - send: "debu{Down} "
         assert: eq(commit, "第二百二十")
 
@@ -332,7 +334,10 @@ deploy:
         assert: eq(commit, "顽的") and eq(preedit, nil)
       - send: "wjydi{Left}{Left}31"
         assert: eq(commit, "顽的") and eq(preedit, nil)
-      - send: "wjyy4"
+      # 2026-12-26 同版本修订（截图回归）：单字优先必须让 “顽” 排在第1，不再被 3 个普通词压后。
+      - send: "wjyy"
+        assert: eq(cand[1].text, "顽") and eq(utf8.len(cand[1].text), 1) and pos("武警医院") > pos("顽") and pos("外接音源") > pos("顽") and pos("万应") > pos("顽") and (#cand) >= 90
+      - send: "wjyy1"
         assert: eq(commit, "顽") and eq(preedit, nil)
 
       # 2026-12-25 1.5.7：候选条内纯简拼候选限额（2码≤4、3码≤3、4码≤2），按 Rime 频度保留前 N 个。
@@ -371,7 +376,7 @@ deploy:
         assert: eq(commit, "没所在你") and eq(preedit, nil)
 
       # 2026-12-25 1.5.7 第二轮：3/4 码“完整匹配”候选按原规则先出完，再追加匹配前两码的首字单字
-      # （可翻页找字，不切编码；选首字后剩余码自动成下一组候选）。原排序与限额不变。
+      # （可翻页找字，不切编码；选首字后剩余码自动成下一组候选）。此处只验证追加单字仍在全部完整匹配候选之后；简拼限额不变。
       - send: xdyy
         assert: pos("想") > pos("鱶") and pos("向") > pos("现代远程教育") and eq(utf8.len(cand[pos("想")].text), 1) and (#cand) >= 90
       - send: dfu
@@ -404,7 +409,7 @@ deploy:
       - send: "{Control+Shift+F3}4{Escape}yijy"
         assert: eq(cand[4].text, "意境") and eq(pos("镱"), 16)
       - send: "{Control+Shift+F3}4{Escape}{Control+Shift+F3}4{Escape}yijy"
-        assert: eq(cand[4].text, "镱") and eq(cand[5].text, "铱")
+        assert: eq(cand[1].text, "镱") and eq(cand[2].text, "铱") and eq(cand[11].text, "已经")
 
   # 2026-12-26 1.5.8：词语优先（four_phrase_first=true）：四码不再把整码单字补进前5席，按 Rime 原始频度；
   # 仍保留 1.5.7 的末尾追加前两码单字；3码/2码规则不受此开关影响。

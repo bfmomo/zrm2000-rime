@@ -51,36 +51,35 @@ script: |
     return run_order(input, cands, { freq_first = true })
   end
 
-  -- 四码：先保留 Rime 原始频度前3个高频词，再把原始单字序最前的至多2个补进前5席，
-  -- 其余仍按原始频度；不是旧的“全部单字提到最前”。
+  -- 四码单字优先（2026-12-26 修订）：保底前置之后，全部整码单字按原频度排在所有普通词前。
   local got_yj = order("yijy", {
     c("已经", "table", "", 1.00502755), c("一经", "table", "", 1.00149765),
     c("远程教育", "table", "", 1.00113715), c("意境", "table", "", 1.00100315),
     c("镱", "table", "", 1.00000039), c("铱", "table", "", 1.00000026),
   })
-  assert(got_yj == "已经,一经,远程教育,镱,铱,意境", "yijy bounded singles: " .. got_yj)
+  assert(got_yj == "镱,铱,已经,一经,远程教育,意境", "yijy all singles first: " .. got_yj)
 
-  -- 四码：原本前3已含至少2个单字时不改原序；减半(47630)仍第一，兼/贱/賎不提前。
+  -- 四码单字优先：原本排在后面的整码单字 兼/贱/賎 也按原序统一提到所有普通词之前。
   local got_jm = order("jmbj", {
     c("减半", "table", "", 1.00047630), c("界面布局", "table", "", 1.00004665),
     c("兼办", "table", "", 1.00003585), c("兼", "table", "", 1.00003049),
     c("贱", "table", "", 1.00002026), c("賎", "table", "", 1.00000005),
   })
-  assert(got_jm == "减半,界面布局,兼办,兼,贱,賎", "jmbj frequency order: " .. got_jm)
+  assert(got_jm == "兼,贱,賎,减半,界面布局,兼办", "jmbj all singles first: " .. got_jm)
 
-  -- 四码：已有单字自然在前（急第2）时，不改变原始顺序；没有其它整码单字可补。
+  -- 四码单字优先：已有单字自然在前（急第2）也要提到所有普通词之前。
   local got_jx = order("jixx", {
     c("机械", "table"), c("急", "table"), c("技协", "table"), c("鸡血", "table"),
   })
-  assert(got_jx == "机械,急,技协,鸡血", "jixx unchanged placement: " .. got_jx)
+  assert(got_jx == "急,机械,技协,鸡血", "jixx all singles first: " .. got_jx)
 
-  -- 四码：前3个词都是置顶/自造时，仍要保证前5席有2个单字可挑，后面按原序。
+  -- 四码单字优先：置顶词保底前置仍在，其后是全部整码单字（甲、乙、丙），最后才是普通词。
   local got_pin_single = order("abcd", {
     c("置顶一", "pinned"), c("置顶二", "pinned"), c("置顶三", "pinned"),
     c("普通甲", "table"), c("甲", "table"), c("普通乙", "table"),
     c("乙", "table"), c("丙", "table"),
   })
-  assert(got_pin_single == "置顶一,置顶二,置顶三,甲,乙,普通甲,普通乙,丙", "pinned + singles: " .. got_pin_single)
+  assert(got_pin_single == "置顶一,置顶二,置顶三,甲,乙,丙,普通甲,普通乙", "pinned + all singles: " .. got_pin_single)
 
   -- 二码同样保留原始频度：第二(50050)在得、德、底之间，不再被所有单字压到最后。
   local got_de = order("de", {
@@ -107,7 +106,7 @@ script: |
     c("贼", "table"), c("蠈", "table"), c("早在", "table"),
     c("在在在在", "sentence", " ☯ ", 0.0),
   })
-  assert(got_sentence == "低记,贼,蠈,早在,在在在在", "sentence/raw order: " .. got_sentence)
+  assert(got_sentence == "贼,蠈,低记,早在,在在在在", "sentence/all singles first: " .. got_sentence)
 
   -- 调频优先模式完全透传（即使有高频记忆词也不改 Rime 给的顺序）。
   local got_freq = order_freq("abcd", {
@@ -115,8 +114,8 @@ script: |
   })
   assert(got_freq == "甲,高记,乙", "freq_first passthrough: " .. got_freq)
 
-  -- 2026-12-26 1.5.8：四码排序开关 four_phrase_first = false（默认，单字优先）沿用 1.5.4；
-  -- 置 true（词语优先）时四码不再把单字补进前5，回到“保底前置词 + Rime 原始频度顺序”。
+  -- 2026-12-26 1.5.8 修订：four_phrase_first = false（默认，单字优先）= 保底前置后全部整码单字先；
+  -- 置 true（词语优先）时四码不提前单字，回到“保底前置词 + Rime 原始频度顺序”。
   local got_yj_phrase = run_order("yijy", {
     c("已经", "table", "", 1.00502755), c("一经", "table", "", 1.00149765),
     c("远程教育", "table", "", 1.00113715), c("意境", "table", "", 1.00100315),
@@ -144,6 +143,18 @@ script: |
     c("德", "table"), c("底", "table"),
   }, { four_phrase_first = true })
   assert(got_de_phrase == "的,地,得,第二,德,底", "2-code unaffected by four_phrase_first: " .. got_de_phrase)
+
+  -- 用户截图回归 wjyy：旧有界补位会让 3 个普通词(武警医院/外接音源/万应)排在“顽”前面；
+  -- 修订后单字优先必须先出 顽、魭、玩、万、完、晚，再出那 3 个词；词语优先保持用户原序。
+  local wjyy = {
+    c("武警医院", "table"), c("外接音源", "table"), c("万应", "table"),
+    c("顽", "table"), c("魭", "table"), c("玩", "table"), c("万", "table"),
+    c("完", "table"), c("晚", "table"),
+  }
+  local got_wjyy_single = run_order("wjyy", wjyy, nil)
+  assert(got_wjyy_single == "顽,魭,玩,万,完,晚,武警医院,外接音源,万应", "wjyy all singles first: " .. got_wjyy_single)
+  local got_wjyy_phrase = run_order("wjyy", wjyy, { four_phrase_first = true })
+  assert(got_wjyy_phrase == "武警医院,外接音源,万应,顽,魭,玩,万,完,晚", "wjyy phrase priority: " .. got_wjyy_phrase)
 
   -- 设置菜单第4项必须挂上同名开关（处理器按 name 切换）；默认档显示“单字优先”。
   local sdef = dofile("lua/zrm_settings_def.lua")

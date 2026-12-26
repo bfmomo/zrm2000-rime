@@ -1,22 +1,22 @@
 -- 短码候选排布（2~4 码；1 码仍由 zrm_one_code 固定一级简码在首位）：
 --   2 码：Rime 原始频度顺序（单字/高频双声母词本就在前列）。
 --   3 码：自造词/置顶词/高频记忆词（最多 3 个） → 至少 5 个单字 → 原始顺序。
---   4 码：自造词/置顶词/高频记忆词（最多 3 个） → 原始顺序前若干高频词
---         → 至少 2 个整码单字进入前5席 → 其余严格保持 Rime 原始频度顺序。
---         自造词占位 p 个时，先保留原序的 3-p 个普通候选，再补足单字，使前5席
---         始终既有优先词，也有单字可选；只调整极少数被词语埋住的单字的位置。
+--   4 码（单字优先，默认）：自造词/置顶词/高频记忆词（最多 3 个） → 全部整码单字
+--         （保持 Rime 原始频度顺序）→ 其余普通候选（保持 Rime 原始频度顺序）。
+--   4 码（词语优先，four_phrase_first=true）：自造词/置顶词/高频记忆词（最多 3 个）
+--         → 其余严格保持 Rime 原始频度顺序。
+--   1.5.7 的“末尾追加前两码单字”单独仍排在所有原始候选之后（单字优先/词语优先都不改它）。
 --
 -- 2026-12-24 1.5.4：1.5.2 恢复纯频度后，高频词首位问题解决，但 Win7 每屏只有5项，
 -- xdyy 的整码单字“翔/详/鱶”排到第11/13/14，第一页全是词语，用户报“四码不显示
--- 单字”。不能再按旧的“全部单字提到最前”：那会让权重39的“镱/铱”等压过权重高得
--- 多的“已经/意境”。现在只把原始单字顺序最前的至多2个补进前5席，其余词仍按原频度，
--- 例如 xdyy → 相应、响应、现代远程教育、翔、详、想赢、相映…；
--- yijy → 已经、一经、远程教育、镱、铱、意境、一惊…；jmbj/jixx 本来已有单字在前，
--- 顺序不变。2 码 de 的“的、地、得、第二”自然顺序不变。调频优先仍完全透传。
--- 2026-12-26 1.5.8：新增 four_phrase_first 开关（默认 reset=0 = 单字优先，沿用上面的四码
--- 有界补位）；设为 true（词语优先）时跳过四码单字补位，只保留自造/置顶/高频记忆词的
--- 保底前置，其余按 Rime 原始频度顺序。3 码、2 码规则不受影响。开关见
--- lua/zrm_settings_def.lua 第4项及 zrm2000(.lite).schema.yaml 的 switches。
+-- 单字”。当时做过“原始单字顺序最前的至多2个补进前5席”的有界补位；示例：
+-- xdyy → 相应、响应、现代远程教育、翔、详…；yijy → 已经、一经、远程教育、镱、铱…。
+-- 2 码 de 的“的、地、得、第二”自然顺序不变。调频优先仍完全透传。
+-- 2026-12-26 1.5.8：新增 four_phrase_first 开关（reset=0 默认 = 单字优先；true = 词语优先）。
+-- 同一版本修订：用户反馈“单字优先”下 wjyy 仍是 武警医院、外接音源、万应 排在 顽 前面。
+-- 现在单字优先改为真正的“保底前置后，全部整码单字按原频度排在所有普通词之前”，
+-- 不再只把 2 个单字补进前5席；词语优先仍为自造/置顶/高频记忆词 → Rime 原频度顺序。
+-- 3 码、2 码规则不受影响。开关见 lua/zrm_settings_def.lua 第4项及 schema 的 switches。
 -- 自动记忆词（user_table）count<=5 不强制前置，让它按 Rime 学到的频度自然参与；
 -- count>5 才进入最多 3 个的前置位。
 local function single_char(t)
@@ -140,32 +140,17 @@ local function filter(input, env)
   for _, c in ipairs(top) do yield(c) end
 
   if n == 4 and not four_phrase_first then
-    -- 4码：前3个优先位由“自造/置顶/高频记忆词 + 原始序普通候选”占据；
-    -- 若这3个里单字不足2个，再按原始单字顺序补足。只补到前5席内，不重排其余候选。
-    local singles_visible = 0
-    for _, c in ipairs(top) do
-      if single_char(c.text or "") then singles_visible = singles_visible + 1 end
-    end
-    local lead_limit = math.max(0, 3 - #top)
-    local lead, extra = {}, {}
+    -- 2026-12-26 1.5.8 修订：四码单字优先 = 保底前置之后，先把全部整码单字
+    -- 按 Rime 原始频度顺序输出，再输出其余普通候选（也保持原始频度）。
+    -- 不再保留“前3个位置只让原序普通候选占”的旧有界补位（会让 wjyy 的顽排第4）。
+    local singles = {}
     for _, c in ipairs(all) do
-      if #lead >= lead_limit then break end
-      if not taken[c] then
-        lead[#lead + 1] = c
-        taken[c] = true
-        if single_char(c.text or "") then singles_visible = singles_visible + 1 end
-      end
-    end
-    for _, c in ipairs(all) do
-      if singles_visible >= 2 then break end
       if not taken[c] and single_char(c.text or "") then
-        extra[#extra + 1] = c
+        singles[#singles + 1] = c
         taken[c] = true
-        singles_visible = singles_visible + 1
       end
     end
-    for _, c in ipairs(lead) do yield(c) end
-    for _, c in ipairs(extra) do yield(c) end
+    for _, c in ipairs(singles) do yield(c) end
   elseif n == 3 then
     local singles = {}
     for _, c in ipairs(all) do
