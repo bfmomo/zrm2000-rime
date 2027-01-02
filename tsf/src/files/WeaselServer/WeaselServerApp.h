@@ -25,7 +25,7 @@
 namespace fs = std::filesystem;
 
 // 自然码Rime版 定制：移除 WinSparkle 自动更新，手动"检查更新"改为比对永硕空间版本标识。
-#define ZRM_VERSION L"1.5.13"
+#define ZRM_VERSION L"1.5.14"
 
 class WeaselServerApp {
  public:
