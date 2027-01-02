@@ -186,11 +186,11 @@ deploy:
       - send: jixx  # 四码标准全码过滤后：jixx 没有标准全码单字，回原序（机械、急、技协、鸡血）
         assert: eq(cand[1].text, "机械") and eq(cand[2].text, "技协") and eq(cand[3].text, "鸡血") and eq(cand[4].text, "警察学校") and eq(cand[6].text, "急")
       - send: xdyy
-        assert: eq(cand[1].text, "详") and eq(cand[2].text, "翔") and eq(cand[3].text, "相应") and eq(cand[4].text, "响应") and has("鱶") and short_layout_ok() and has("现代远程教育")
+        assert: eq(cand[1].text, "翔") and eq(cand[2].text, "详") and eq(cand[3].text, "相应") and eq(cand[4].text, "响应") and has("鱶") and short_layout_ok() and has("现代远程教育")
       - send: jmbj   # 单字优先：兼/贱/賎 3 个整码单字按原序在前，减半第4
         assert: eq(cand[1].text, "贱") and eq(cand[2].text, "减半") and eq(cand[3].text, "界面布局") and eq(cand[4].text, "兼办") and eq(cand[5].text, "睑板") and eq(cand[8].text, "兼") and eq(cand[9].text, "賎") and short_layout_ok()
       - send: yijy   # 单字优先：镱/铱等 10 个整码单字按原序在前，已经第11
-        assert: eq(cand[1].text, "铱") and eq(cand[2].text, "钇") and eq(cand[3].text, "已经") and eq(cand[4].text, "一经") and eq(cand[5].text, "远程教育") and eq(cand[6].text, "意境") and has("镱") and short_layout_ok()
+        assert: eq(cand[1].text, "铱") and eq(cand[2].text, "镒") and eq(cand[3].text, "已经") and eq(cand[4].text, "一经") and eq(cand[5].text, "远程教育") and eq(cand[6].text, "意境") and has("镱") and short_layout_ok()
       # 2026-12-27 按原自然码规则：小撇 ' 恢复为第 3 候选快选；词语首末辅助码改 Tab 触发。
       # 第 2 候选仍是分号。Tab 之后逗号/句号才是移动编码位置；平时 , . 把缓冲内容连同标点一起上屏。
       # 先做只读断言，再测试提交，避免共享 userdb 的学习改变后面原始排序。
@@ -288,11 +288,11 @@ deploy:
       - send: de
         assert: eq(cand[1].text, "的") and eq(cand[2].text, "得") and eq(cand[3].text, "第二") and eq(cand[4].text, "德") and eq(cand[5].text, "地")
       - send: ni
-        assert: eq(cand[1].text, "你") and eq(cand[2].text, "拟") and eq(cand[3].text, "年初") and eq(cand[4].text, "泥") and eq(utf8.len(cand[1].text), 1)
+        assert: eq(cand[1].text, "你") and eq(cand[2].text, "尼") and eq(cand[3].text, "年初") and eq(cand[4].text, "腻") and eq(utf8.len(cand[1].text), 1)
       - send: ji
-        assert: eq(cand[1].text, "及") and eq(cand[2].text, "即") and eq(cand[3].text, "坚持") and eq(cand[4].text, "既") and eq(utf8.len(cand[1].text), 1)
+        assert: eq(cand[1].text, "几") and eq(cand[2].text, "机") and eq(cand[3].text, "坚持") and eq(cand[4].text, "记") and eq(utf8.len(cand[1].text), 1)
       - send: zg
-        assert: eq(cand[1].text, "赠") and eq(cand[2].text, "增") and eq(cand[3].text, "最高") and eq(cand[4].text, "曾") and eq(utf8.len(cand[1].text), 1)
+        assert: eq(cand[1].text, "增") and eq(cand[2].text, "综") and eq(cand[3].text, "最高") and eq(cand[4].text, "赠") and eq(utf8.len(cand[1].text), 1)
 
       # 空格/数字选候选 = 直接上屏（express_editor；2026-12-20 晚按试用反馈改回）
       - send: "jixx "
@@ -302,7 +302,7 @@ deploy:
       - send: "jixx4"
         assert: eq(commit, "警察学校")
       - send: jiy
-        assert: eq(cand[1].text, "经常有") and eq(cand[2].text, "记") and eq(cand[3].text, "检察院") and eq(cand[4].text, "计") and eq(cand[6].text, "鸡") and eq(utf8.len(cand[2].text), 1)
+        assert: eq(cand[1].text, "经常有") and eq(cand[2].text, "记") and eq(cand[3].text, "检察院") and eq(cand[4].text, "计") and eq(cand[5].text, "鸡") and eq(utf8.len(cand[2].text), 1)
       - send: "jixx!"
         assert: eq(commit, "警察学校！")
       - send: "debu{Down} "
@@ -363,7 +363,7 @@ deploy:
       - send: "cvuuqi2du"
         assert: not has("淑") and eq(preedit:find("qi", 1, true) ~= nil, true)
       # 三字自造词：崔→淑→其，上屏后自动生成三声母简码 cuq（放在 Tab 测试后，避免学习效应改变前面的候选号）
-      - send: "cvuuqi2{Page_Down}{Page_Down}12"
+      - send: "cvuuqi2{Page_Down}2{Page_Down}1"
         assert: eq(commit, "崔舒七")
       - send: "cuq"
         assert: has("崔舒七")
@@ -552,7 +552,7 @@ deploy:
 
       # 2026-12-25 1.5.7 第三轮：多码(>4)与 2 码同样在原有候选后追加首字单字（两码无单字退单码）。
       - send: zsdovu
-        assert: eq(cand[1].text, "总舵主") and eq(cand[2].text, "总") and eq(cand[3].text, "综") and eq(utf8.len(cand[2].text), 1) and (#cand) >= 70
+        assert: eq(cand[1].text, "总舵主") and eq(cand[2].text, "总") and eq(cand[3].text, "宗") and eq(utf8.len(cand[2].text), 1) and (#cand) >= 70
       - send: vhwulq
         assert: has("账务") and has("璋") and pos("张") > pos("璋") and eq(utf8.len(cand[pos("张")].text), 1)
       - send: ms
@@ -584,9 +584,9 @@ deploy:
       - send: jmbj
         assert: eq(cand[1].text, "贱") and pos("兼") > pos("减半") and eq(utf8.len(cand[1].text), 1)
       - send: xdyy
-        assert: eq(cand[1].text, "详") and eq(cand[2].text, "翔") and eq(utf8.len(cand[1].text), 1) and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "相应")
+        assert: eq(cand[1].text, "翔") and eq(cand[2].text, "详") and eq(utf8.len(cand[1].text), 1) and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "相应")
       - send: yijy
-        assert: eq(cand[1].text, "铱") and eq(cand[2].text, "钇") and eq(utf8.len(cand[1].text), 1) and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "已经")
+        assert: eq(cand[1].text, "铱") and eq(cand[2].text, "镒") and eq(utf8.len(cand[1].text), 1) and eq(utf8.len(cand[2].text), 1) and eq(cand[3].text, "已经")
       - send: wjyy
         assert: eq(cand[1].text, "顽") and eq(cand[2].text, "魭") and eq(utf8.len(cand[1].text), 1) and eq(utf8.len(cand[2].text), 1) and pos("武警医院") > pos("魭")
       - send: uiop
@@ -622,9 +622,9 @@ deploy:
       - send: "qi{Tab}dk1"
         assert: eq(commit, "奇")
       # 造词剩 qi 时：崔→淑（分页选字）→Tab dk 仍出“奇”，1 上屏成词
-      - send: "cvuuqi2{Page_Down}{Page_Down}1{Tab}dk"
+      - send: "cvuuqi2{Page_Down}2{Tab}dk"
         assert: (preedit or ""):find("qidk", 1, true) ~= nil and eq(cand[1].text, "奇") and has("竒")
-      - send: "cvuuqi2{Page_Down}{Page_Down}1{Tab}dk1"
+      - send: "cvuuqi2{Page_Down}2{Tab}dk1"
         assert: eq(commit, "崔舒奇")
       # 2027-01-01：造词后 Rime 必须把整词学在完整双拼码 cvuuqi 下（旧版只进 zrm_sanzi 简拼）
       - send: "cvuuqi"
@@ -713,14 +713,28 @@ deploy:
       - send: "us"
         assert: eq(cand[1].text, "是") and eq(cand[2].text, "说") and eq(cand[3].text, "美国")
       - send: "so"
-        assert: eq(cand[1].text, "所") and eq(cand[2].text, "锁") and eq(cand[3].text, "所以")
+        assert: eq(cand[1].text, "所") and eq(cand[2].text, "索") and eq(cand[3].text, "所以")
       - send: "km"
         assert: eq(cand[1].text, "可") and eq(cand[2].text, "看") and eq(cand[3].text, "公里")
       - send: "id"
-        assert: eq(cand[1].text, "创") and eq(cand[2].text, "窗") and eq(cand[3].text, "身份") and eq(cand[4].text, "程度")
+        assert: eq(cand[1].text, "窗") and eq(cand[2].text, "创") and eq(cand[3].text, "身份") and eq(cand[4].text, "程度")
       - send: "yd"
         assert: eq(cand[1].text, "一") and eq(cand[2].text, "有") and eq(cand[3].text, "一定") and has("也")
       - send: "ok"
         assert: eq(cand[1].text, "确认")
       - send: "de"
         assert: eq(cand[1].text, "的") and eq(cand[2].text, "得") and eq(cand[3].text, "第二")
+
+  # 2027-01-03：合并周老师单字独立频度×读音权重后的单字/多音字首选排序回归。
+  # di 首候选由“的/地”改为“第”；ji 首候选为“几”（不再被“给/及”压住）；yt 首选“越”，“乐”靠后；du 保留“读”在“堵”前。
+  single_reading_weights:
+    options: { word_first: true }
+    tests:
+      - send: "di"
+        assert: eq(cand[1].text, "第") and eq(cand[2].text, "低") and (not has("的") or pos("的") > 4)
+      - send: "ji"
+        assert: eq(cand[1].text, "几") and eq(cand[2].text, "机") and eq(cand[3].text, "坚持")
+      - send: "yt"
+        assert: eq(cand[1].text, "越") and (not has("乐") or pos("乐") > 5)
+      - send: "du"
+        assert: eq(cand[1].text, "读") and eq(cand[2].text, "堵") and eq(cand[3].text, "但是")
